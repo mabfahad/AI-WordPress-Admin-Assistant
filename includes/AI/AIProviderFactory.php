@@ -1,4 +1,9 @@
 <?php
+/**
+ * Provider factory.
+ *
+ * @package AIWordPressAssistant
+ */
 
 namespace AIWordPressAssistant\AI;
 
@@ -6,44 +11,68 @@ use AIWordPressAssistant\Settings\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Creates the provider selected in the settings.
+ */
 class AIProviderFactory {
 
-    private Settings $settings;
+	/**
+	 * Constructor.
+	 *
+	 * @param Settings $settings Settings.
+	 */
+	public function __construct( private readonly Settings $settings ) {
+	}
 
-    public function __construct( Settings $settings ) {
-        $this->settings = $settings;
-    }
+	/**
+	 * Create the configured AI provider.
+	 *
+	 * @return AIProviderInterface
+	 *
+	 * @throws ProviderException When a filtered provider is invalid.
+	 */
+	public function make(): AIProviderInterface {
+		$id      = $this->settings->get_provider();
+		$api_key = $this->settings->get_api_key( $id );
 
-    /**
-     * Create the configured AI provider.
-     *
-     * @return AIProviderInterface
-     */
-    public function make(): AIProviderInterface {
-        $provider = $this->settings->get(
-            'provider',
-            'openai'
-        );
+		$provider = match ( $id ) {
+			'anthropic' => new AnthropicProvider( $api_key ),
+			'gemini'    => new GeminiProvider( $api_key ),
+			default     => new OpenAIProvider( $api_key ),
+		};
 
-        return match ( $provider ) {
+		/**
+		 * Filters the AI provider instance, e.g. to add a custom provider.
+		 *
+		 * @param AIProviderInterface $provider Provider.
+		 * @param string              $id       Selected provider ID.
+		 * @param string              $api_key  API key for that provider.
+		 */
+		$provider = apply_filters( 'ai_wp_assistant_provider', $provider, $id, $api_key );
 
-            'anthropic' => new AnthropicProvider(
-                $this->settings->get(
-                    'anthropic_api_key'
-                )
-            ),
+		if ( ! $provider instanceof AIProviderInterface ) {
+			throw new ProviderException( __( 'The AI provider is not valid.', 'ai-wordpress-admin-assistant' ) );
+		}
 
-            'gemini' => new GeminiProvider(
-                $this->settings->get(
-                    'gemini_api_key'
-                )
-            ),
+		return $provider;
+	}
 
-            default => new OpenAIProvider(
-                $this->settings->get(
-                    'openai_api_key'
-                )
-            ),
-        };
-    }
+	/**
+	 * Provider options taken from the settings.
+	 *
+	 * @return array
+	 */
+	public function options(): array {
+		$options = array(
+			'model' => $this->settings->get_model( $this->settings->get_provider() ),
+		);
+
+		$temperature = $this->settings->get_temperature();
+
+		if ( null !== $temperature ) {
+			$options['temperature'] = $temperature;
+		}
+
+		return $options;
+	}
 }

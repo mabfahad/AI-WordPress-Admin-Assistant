@@ -1,89 +1,182 @@
 <?php
+/**
+ * Plugin settings store.
+ *
+ * @package AIWordPressAssistant
+ */
 
 namespace AIWordPressAssistant\Settings;
 
+use AIWordPressAssistant\AI\AnthropicProvider;
+use AIWordPressAssistant\AI\GeminiProvider;
+use AIWordPressAssistant\AI\OpenAIProvider;
+
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Reads and writes the plugin's single settings option.
+ *
+ * API keys can also be defined in wp-config.php, which keeps them out of the
+ * database:
+ *
+ *     define( 'AI_WP_ASSISTANT_OPENAI_API_KEY', '...' );
+ *     define( 'AI_WP_ASSISTANT_ANTHROPIC_API_KEY', '...' );
+ *     define( 'AI_WP_ASSISTANT_GEMINI_API_KEY', '...' );
+ *
+ * A defined constant takes precedence over the stored value.
+ */
 class Settings {
 
-    private const OPTION_NAME = 'ai_wp_assistant_settings';
+	public const OPTION_NAME = 'ai_wp_assistant_settings';
 
-    private const DEFAULTS = [
-        'provider'              => 'openai',
-        'openai_api_key'        => '',
-        'openai_model'          => 'gpt-4.1-mini',
-        'anthropic_api_key'     => '',
-        'anthropic_model'       => 'claude-sonnet-4-20250514',
-        'gemini_api_key'        => '',
-        'gemini_model'          => 'gemini-2.5-flash',
-        'temperature'           => 0.2,
-    ];
+	/**
+	 * Get the default settings.
+	 *
+	 * Temperature is empty by default, meaning the provider's own default is
+	 * used; some current models reject a custom temperature.
+	 *
+	 * @return array
+	 */
+	public static function defaults(): array {
+		return array(
+			'provider'          => 'openai',
+			'openai_api_key'    => '',
+			'openai_model'      => OpenAIProvider::DEFAULT_MODEL,
+			'anthropic_api_key' => '',
+			'anthropic_model'   => AnthropicProvider::DEFAULT_MODEL,
+			'gemini_api_key'    => '',
+			'gemini_model'      => GeminiProvider::DEFAULT_MODEL,
+			'temperature'       => '',
+		);
+	}
 
-    /**
-     * Get all settings.
-     *
-     * @return array
-     */
-    public function all(): array {
-        $settings = get_option(
-            self::OPTION_NAME,
-            []
-        );
+	/**
+	 * Get all settings merged over the defaults.
+	 *
+	 * @return array
+	 */
+	public function all(): array {
+		$settings = get_option( self::OPTION_NAME, array() );
 
-        return wp_parse_args(
-            is_array( $settings ) ? $settings : [],
-            self::DEFAULTS
-        );
-    }
+		return wp_parse_args( is_array( $settings ) ? $settings : array(), self::defaults() );
+	}
 
-    /**
-     * Get a setting.
-     *
-     * @param string $key     Setting key.
-     * @param mixed  $default Default value.
-     *
-     * @return mixed
-     */
-    public function get(
-        string $key,
-        mixed $default = null
-    ): mixed {
-        $settings = $this->all();
+	/**
+	 * Get a setting.
+	 *
+	 * @param string $key           Setting key.
+	 * @param mixed  $default_value Value when the key is unknown.
+	 *
+	 * @return mixed
+	 */
+	public function get( string $key, mixed $default_value = null ): mixed {
+		return $this->all()[ $key ] ?? $default_value;
+	}
 
-        return $settings[ $key ] ?? $default;
-    }
+	/**
+	 * Merge values into the stored settings.
+	 *
+	 * @param array $settings Settings to change.
+	 *
+	 * @return bool
+	 */
+	public function update( array $settings ): bool {
+		return update_option( self::OPTION_NAME, array_merge( $this->all(), $settings ) );
+	}
 
-    /**
-     * Update settings.
-     *
-     * @param array $settings Settings.
-     *
-     * @return bool
-     */
-    public function update( array $settings ): bool {
-        $current = $this->all();
+	/**
+	 * Get the available providers.
+	 *
+	 * @return array<string, string> Provider ID => label.
+	 */
+	public function get_providers(): array {
+		return array(
+			'openai'    => 'OpenAI',
+			'anthropic' => 'Anthropic (Claude)',
+			'gemini'    => 'Google Gemini',
+		);
+	}
 
-        $settings = array_merge(
-            $current,
-            $settings
-        );
+	/**
+	 * Get the selected provider ID.
+	 *
+	 * @return string
+	 */
+	public function get_provider(): string {
+		$provider = (string) $this->get( 'provider', 'openai' );
 
-        return update_option(
-            self::OPTION_NAME,
-            $settings
-        );
-    }
+		return array_key_exists( $provider, $this->get_providers() ) ? $provider : 'openai';
+	}
 
-    /**
-     * Get available providers.
-     *
-     * @return array
-     */
-    public function get_providers(): array {
-        return [
-            'openai' => 'OpenAI',
-            'anthropic' => 'Anthropic',
-            'gemini' => 'Google Gemini',
-        ];
-    }
+	/**
+	 * Get the API key for a provider, preferring a wp-config.php constant.
+	 *
+	 * @param string $provider Provider ID.
+	 *
+	 * @return string
+	 */
+	public function get_api_key( string $provider ): string {
+		$constant = self::api_key_constant( $provider );
+
+		if ( defined( $constant ) && is_string( constant( $constant ) ) ) {
+			return trim( constant( $constant ) );
+		}
+
+		return trim( (string) $this->get( $provider . '_api_key', '' ) );
+	}
+
+	/**
+	 * Whether a provider's key comes from a wp-config.php constant.
+	 *
+	 * @param string $provider Provider ID.
+	 *
+	 * @return bool
+	 */
+	public function is_api_key_constant( string $provider ): bool {
+		return defined( self::api_key_constant( $provider ) );
+	}
+
+	/**
+	 * Name of the constant that can hold a provider's key.
+	 *
+	 * @param string $provider Provider ID.
+	 *
+	 * @return string
+	 */
+	public static function api_key_constant( string $provider ): string {
+		return 'AI_WP_ASSISTANT_' . strtoupper( $provider ) . '_API_KEY';
+	}
+
+	/**
+	 * Get the model for a provider.
+	 *
+	 * @param string $provider Provider ID.
+	 *
+	 * @return string
+	 */
+	public function get_model( string $provider ): string {
+		$model = trim( (string) $this->get( $provider . '_model', '' ) );
+
+		return '' !== $model ? $model : (string) ( self::defaults()[ $provider . '_model' ] ?? '' );
+	}
+
+	/**
+	 * Get the temperature, or null to use the provider default.
+	 *
+	 * @return float|null
+	 */
+	public function get_temperature(): ?float {
+		$temperature = $this->get( 'temperature', '' );
+
+		return ( '' === $temperature || null === $temperature ) ? null : (float) $temperature;
+	}
+
+	/**
+	 * Whether the selected provider has an API key.
+	 *
+	 * @return bool
+	 */
+	public function is_configured(): bool {
+		return '' !== $this->get_api_key( $this->get_provider() );
+	}
 }
