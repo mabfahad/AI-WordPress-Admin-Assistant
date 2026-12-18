@@ -45,8 +45,8 @@ class AdminMenu {
 	 */
 	public function register(): void {
 		$this->chat_hook = (string) add_menu_page(
-			__( 'AI Assistant', 'ai-wordpress-admin-assistant' ),
-			__( 'AI Assistant', 'ai-wordpress-admin-assistant' ),
+			__( 'AI Assistant', 'ai-admin-assistant' ),
+			__( 'AI Assistant', 'ai-admin-assistant' ),
 			Plugin::capability(),
 			Plugin::MENU_SLUG,
 			array( $this, 'render' ),
@@ -56,8 +56,8 @@ class AdminMenu {
 
 		add_submenu_page(
 			Plugin::MENU_SLUG,
-			__( 'AI Assistant', 'ai-wordpress-admin-assistant' ),
-			__( 'Assistant', 'ai-wordpress-admin-assistant' ),
+			__( 'AI Assistant', 'ai-admin-assistant' ),
+			__( 'Assistant', 'ai-admin-assistant' ),
 			Plugin::capability(),
 			Plugin::MENU_SLUG,
 			array( $this, 'render' )
@@ -65,8 +65,8 @@ class AdminMenu {
 
 		add_submenu_page(
 			Plugin::MENU_SLUG,
-			__( 'AI Assistant Settings', 'ai-wordpress-admin-assistant' ),
-			__( 'Settings', 'ai-wordpress-admin-assistant' ),
+			__( 'AI Assistant Settings', 'ai-admin-assistant' ),
+			__( 'Settings', 'ai-admin-assistant' ),
 			'manage_options',
 			Plugin::SETTINGS_SLUG,
 			array( $this->settings_page, 'render' )
@@ -121,13 +121,13 @@ class AdminMenu {
 				'maxMessageLength' => AssistantController::MAX_MESSAGE_LENGTH,
 				'storageKey'       => 'aiWpAssistant:' . get_current_user_id() . ':' . get_current_blog_id(),
 				'i18n'             => array(
-					'you'          => __( 'You', 'ai-wordpress-admin-assistant' ),
-					'assistant'    => __( 'Assistant', 'ai-wordpress-admin-assistant' ),
-					'thinking'     => __( 'Thinking…', 'ai-wordpress-admin-assistant' ),
-					'error'        => __( 'Something went wrong. Please try again.', 'ai-wordpress-admin-assistant' ),
-					'toolsUsed'    => __( 'Checked:', 'ai-wordpress-admin-assistant' ),
-					'cleared'      => __( 'Conversation cleared.', 'ai-wordpress-admin-assistant' ),
-					'confirmClear' => __( 'Start a new conversation? The current one will be cleared.', 'ai-wordpress-admin-assistant' ),
+					'you'          => __( 'You', 'ai-admin-assistant' ),
+					'assistant'    => __( 'Assistant', 'ai-admin-assistant' ),
+					'thinking'     => __( 'Thinking…', 'ai-admin-assistant' ),
+					'error'        => __( 'Something went wrong. Please try again.', 'ai-admin-assistant' ),
+					'toolsUsed'    => __( 'Checked:', 'ai-admin-assistant' ),
+					'cleared'      => __( 'Conversation cleared.', 'ai-admin-assistant' ),
+					'confirmClear' => __( 'Start a new conversation? The current one will be cleared.', 'ai-admin-assistant' ),
 				),
 			)
 		);

@@ -134,7 +134,7 @@ class ToolRegistry {
 			throw new ToolException(
 				esc_html(
 					/* translators: %s: tool name. */
-					sprintf( __( 'Unknown tool: %s', 'ai-wordpress-admin-assistant' ), $name )
+					sprintf( __( 'Unknown tool: %s', 'ai-admin-assistant' ), $name )
 				)
 			);
 		}
@@ -143,7 +143,7 @@ class ToolRegistry {
 			throw new ToolException(
 				esc_html(
 					/* translators: %s: tool name. */
-					sprintf( __( 'The current user is not allowed to use the %s tool.', 'ai-wordpress-admin-assistant' ), $name )
+					sprintf( __( 'The current user is not allowed to use the %s tool.', 'ai-admin-assistant' ), $name )
 				)
 			);
 		}

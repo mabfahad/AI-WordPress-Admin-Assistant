@@ -69,7 +69,7 @@ final class ToolsTest extends IntegrationTestCase {
 		$result = $this->registry->execute( 'get_plugins', array( 'status' => 'all' ) );
 		$files  = array_column( $result['plugins'], 'file' );
 
-		$this->assertContains( 'ai-wordpress-admin-assistant/ai-wordpress-admin-assistant.php', $files );
+		$this->assertContains( 'ai-admin-assistant/ai-admin-assistant.php', $files );
 		$this->assertSame( $result['total_installed'], $result['active'] + $result['inactive'] );
 	}
 

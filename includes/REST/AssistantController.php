@@ -54,7 +54,7 @@ class AssistantController {
 				'permission_callback' => array( $this, 'permission_check' ),
 				'args'                => array(
 					'message' => array(
-						'description'       => __( 'The user message.', 'ai-wordpress-admin-assistant' ),
+						'description'       => __( 'The user message.', 'ai-admin-assistant' ),
 						'type'              => 'string',
 						'required'          => true,
 						'minLength'         => 1,
@@ -63,7 +63,7 @@ class AssistantController {
 						'validate_callback' => array( $this, 'validate_message' ),
 					),
 					'history' => array(
-						'description' => __( 'Earlier messages in the conversation.', 'ai-wordpress-admin-assistant' ),
+						'description' => __( 'Earlier messages in the conversation.', 'ai-admin-assistant' ),
 						'type'        => 'array',
 						'default'     => array(),
 						'maxItems'    => 50,
@@ -98,7 +98,7 @@ class AssistantController {
 
 		return new WP_Error(
 			'rest_forbidden',
-			__( 'Sorry, you are not allowed to use the AI assistant.', 'ai-wordpress-admin-assistant' ),
+			__( 'Sorry, you are not allowed to use the AI assistant.', 'ai-admin-assistant' ),
 			array( 'status' => rest_authorization_required_code() )
 		);
 	}
@@ -122,7 +122,7 @@ class AssistantController {
 		if ( '' === trim( (string) $value ) ) {
 			return new WP_Error(
 				'rest_invalid_param',
-				__( 'Message cannot be empty.', 'ai-wordpress-admin-assistant' ),
+				__( 'Message cannot be empty.', 'ai-admin-assistant' ),
 				array( 'status' => 400 )
 			);
 		}
@@ -153,7 +153,7 @@ class AssistantController {
 			$orchestrator = ( $this->orchestrator_factory )();
 
 			if ( ! $orchestrator instanceof AIOrchestrator ) {
-				throw new ProviderException( esc_html( __( 'The assistant is not available.', 'ai-wordpress-admin-assistant' ) ) );
+				throw new ProviderException( esc_html( __( 'The assistant is not available.', 'ai-admin-assistant' ) ) );
 			}
 
 			$reply = $orchestrator->respond( (string) $request->get_param( 'message' ), $history );
@@ -169,7 +169,7 @@ class AssistantController {
 		} catch ( \Throwable $exception ) {
 			return new WP_Error(
 				'ai_wp_assistant_error',
-				__( 'The assistant hit an unexpected error. Please try again.', 'ai-wordpress-admin-assistant' ),
+				__( 'The assistant hit an unexpected error. Please try again.', 'ai-admin-assistant' ),
 				array( 'status' => 500 )
 			);
 		}//end try

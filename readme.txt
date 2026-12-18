@@ -1,4 +1,4 @@
-=== AI WordPress Admin Assistant ===
+=== AI Admin Assistant ===
 Contributors: mabfahad
 Tags: ai, assistant, chatgpt, claude, gemini
 Requires at least: 6.5
@@ -12,7 +12,7 @@ Ask an AI assistant questions about your WordPress site. It looks up real site d
 
 == Description ==
 
-AI WordPress Admin Assistant adds a chat screen to the WordPress admin. Ask in plain language and the assistant fetches the facts it needs from your site before answering, instead of guessing.
+AI Admin Assistant adds a chat screen to the WordPress admin. Ask in plain language and the assistant fetches the facts it needs from your site before answering, instead of guessing.
 
 Examples:
 

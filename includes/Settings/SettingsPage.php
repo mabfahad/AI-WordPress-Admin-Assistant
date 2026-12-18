@@ -93,14 +93,14 @@ class SettingsPage {
 	 */
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'ai-wordpress-admin-assistant' ) );
+			wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'ai-admin-assistant' ) );
 		}
 
 		$settings = $this->settings->all();
 		$name     = Settings::OPTION_NAME;
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'AI Assistant Settings', 'ai-wordpress-admin-assistant' ); ?></h1>
+			<h1><?php esc_html_e( 'AI Assistant Settings', 'ai-admin-assistant' ); ?></h1>
 
 			<?php
 			// Only screens under Settings show the "Settings saved" notice automatically.
@@ -108,7 +108,7 @@ class SettingsPage {
 			?>
 
 			<p>
-				<?php esc_html_e( 'Conversations, and the site data the assistant looks up to answer them, are sent to the provider you choose below. Read its terms and privacy policy before you enable it.', 'ai-wordpress-admin-assistant' ); ?>
+				<?php esc_html_e( 'Conversations, and the site data the assistant looks up to answer them, are sent to the provider you choose below. Read its terms and privacy policy before you enable it.', 'ai-admin-assistant' ); ?>
 			</p>
 
 			<form method="post" action="options.php">
@@ -117,7 +117,7 @@ class SettingsPage {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row">
-							<label for="ai-wp-assistant-provider"><?php esc_html_e( 'AI provider', 'ai-wordpress-admin-assistant' ); ?></label>
+							<label for="ai-wp-assistant-provider"><?php esc_html_e( 'AI provider', 'ai-admin-assistant' ); ?></label>
 						</th>
 						<td>
 							<select id="ai-wp-assistant-provider" name="<?php echo esc_attr( $name ); ?>[provider]">
@@ -136,7 +136,7 @@ class SettingsPage {
 
 					<tr>
 						<th scope="row">
-							<label for="ai-wp-assistant-temperature"><?php esc_html_e( 'Temperature', 'ai-wordpress-admin-assistant' ); ?></label>
+							<label for="ai-wp-assistant-temperature"><?php esc_html_e( 'Temperature', 'ai-admin-assistant' ); ?></label>
 						</th>
 						<td>
 							<input
@@ -150,7 +150,7 @@ class SettingsPage {
 								value="<?php echo esc_attr( $settings['temperature'] ); ?>"
 							/>
 							<p class="description">
-								<?php esc_html_e( 'Optional, 0-2. Leave empty to use the model default. Some models do not accept a custom temperature, and Anthropic ignores it.', 'ai-wordpress-admin-assistant' ); ?>
+								<?php esc_html_e( 'Optional, 0-2. Leave empty to use the model default. Some models do not accept a custom temperature, and Anthropic ignores it.', 'ai-admin-assistant' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -182,7 +182,7 @@ class SettingsPage {
 				<label for="ai-wp-assistant-<?php echo esc_attr( $key_field ); ?>">
 					<?php
 					/* translators: %s: provider name. */
-					echo esc_html( sprintf( __( '%s API key', 'ai-wordpress-admin-assistant' ), $label ) );
+					echo esc_html( sprintf( __( '%s API key', 'ai-admin-assistant' ), $label ) );
 					?>
 				</label>
 			</th>
@@ -192,7 +192,7 @@ class SettingsPage {
 						<?php
 						printf(
 							/* translators: %s: PHP constant name. */
-							esc_html__( 'Set in wp-config.php with %s.', 'ai-wordpress-admin-assistant' ),
+							esc_html__( 'Set in wp-config.php with %s.', 'ai-admin-assistant' ),
 							'<code>' . esc_html( Settings::api_key_constant( $id ) ) . '</code>'
 						);
 						?>
@@ -206,19 +206,19 @@ class SettingsPage {
 						value=""
 						autocomplete="new-password"
 						spellcheck="false"
-						placeholder="<?php echo esc_attr( $has_key ? __( 'Saved. Leave empty to keep it.', 'ai-wordpress-admin-assistant' ) : '' ); ?>"
+						placeholder="<?php echo esc_attr( $has_key ? __( 'Saved. Leave empty to keep it.', 'ai-admin-assistant' ) : '' ); ?>"
 					/>
 					<?php if ( $has_key ) : ?>
 						<label>
 							<input type="checkbox" name="<?php echo esc_attr( $name . '[clear_' . $key_field . ']' ); ?>" value="1" />
-							<?php esc_html_e( 'Remove saved key', 'ai-wordpress-admin-assistant' ); ?>
+							<?php esc_html_e( 'Remove saved key', 'ai-admin-assistant' ); ?>
 						</label>
 					<?php endif; ?>
 					<p class="description">
 						<?php
 						printf(
 							/* translators: %s: PHP constant name. */
-							esc_html__( 'You can also define %s in wp-config.php to keep the key out of the database.', 'ai-wordpress-admin-assistant' ),
+							esc_html__( 'You can also define %s in wp-config.php to keep the key out of the database.', 'ai-admin-assistant' ),
 							'<code>' . esc_html( Settings::api_key_constant( $id ) ) . '</code>'
 						);
 						?>
@@ -231,7 +231,7 @@ class SettingsPage {
 				<label for="ai-wp-assistant-<?php echo esc_attr( $model_field ); ?>">
 					<?php
 					/* translators: %s: provider name. */
-					echo esc_html( sprintf( __( '%s model', 'ai-wordpress-admin-assistant' ), $label ) );
+					echo esc_html( sprintf( __( '%s model', 'ai-admin-assistant' ), $label ) );
 					?>
 				</label>
 			</th>
@@ -247,7 +247,7 @@ class SettingsPage {
 					<?php
 					printf(
 						/* translators: %s: default model ID. */
-						esc_html__( 'Default: %s', 'ai-wordpress-admin-assistant' ),
+						esc_html__( 'Default: %s', 'ai-admin-assistant' ),
 						'<code>' . esc_html( Settings::defaults()[ $model_field ] ) . '</code>'
 					);
 					?>

@@ -1,4 +1,4 @@
-# AI WordPress Admin Assistant
+# AI Admin Assistant
 
 An AI assistant for the WordPress admin. Ask questions about your site in plain language; the assistant calls read-only, permission-aware tools to fetch real site data before answering.
 

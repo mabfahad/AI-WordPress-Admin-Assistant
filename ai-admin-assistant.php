@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       AI WordPress Admin Assistant
+ * Plugin Name:       AI Admin Assistant
  * Plugin URI:        https://github.com/mabfahad/AI-WordPress-Admin-Assistant
  * Description:       An AI assistant for WordPress administrators that answers questions about your site using read-only, permission-aware tools.
  * Version:           1.0.0
@@ -10,7 +10,7 @@
  * Author URI:        https://github.com/mabfahad
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       ai-wordpress-admin-assistant
+ * Text Domain:       ai-admin-assistant
  *
  * @package AIWordPressAssistant
  */

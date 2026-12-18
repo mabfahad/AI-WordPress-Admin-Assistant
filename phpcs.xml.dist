@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<ruleset name="AI WordPress Admin Assistant">
-	<description>WordPress Coding Standards for AI WordPress Admin Assistant.</description>
+<ruleset name="AI Admin Assistant">
+	<description>WordPress Coding Standards for AI Admin Assistant.</description>
 
 	<file>.</file>
 	<exclude-pattern>/vendor/*</exclude-pattern>
@@ -24,7 +24,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="ai-wordpress-admin-assistant"/>
+				<element value="ai-admin-assistant"/>
 			</property>
 		</properties>
 	</rule>

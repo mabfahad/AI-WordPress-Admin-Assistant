@@ -122,7 +122,7 @@ class AIOrchestrator {
 		}
 
 		throw new ProviderException(
-			esc_html( __( 'The assistant needed too many tool calls to answer. Try asking a more specific question.', 'ai-wordpress-admin-assistant' ) )
+			esc_html( __( 'The assistant needed too many tool calls to answer. Try asking a more specific question.', 'ai-admin-assistant' ) )
 		);
 	}
 

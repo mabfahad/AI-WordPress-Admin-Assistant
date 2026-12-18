@@ -22,8 +22,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class Plugin {
 
-	public const MENU_SLUG     = 'ai-wordpress-admin-assistant';
-	public const SETTINGS_SLUG = 'ai-wordpress-admin-assistant-settings';
+	public const MENU_SLUG     = 'ai-admin-assistant';
+	public const SETTINGS_SLUG = 'ai-admin-assistant-settings';
 
 	/**
 	 * Settings.
@@ -98,7 +98,7 @@ class Plugin {
 			sprintf(
 				'<a href="%s">%s</a>',
 				esc_url( admin_url( 'admin.php?page=' . self::SETTINGS_SLUG ) ),
-				esc_html__( 'Settings', 'ai-wordpress-admin-assistant' )
+				esc_html__( 'Settings', 'ai-admin-assistant' )
 			)
 		);
 

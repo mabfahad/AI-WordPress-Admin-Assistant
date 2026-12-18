@@ -41,7 +41,7 @@ abstract class AbstractProvider implements AIProviderInterface {
 				esc_html(
 					sprintf(
 						/* translators: %s: AI provider name. */
-						__( 'The %s API key is not configured. Add it on the AI Assistant settings page.', 'ai-wordpress-admin-assistant' ),
+						__( 'The %s API key is not configured. Add it on the AI Assistant settings page.', 'ai-admin-assistant' ),
 						$this->get_name()
 					)
 				)
@@ -83,7 +83,7 @@ abstract class AbstractProvider implements AIProviderInterface {
 				esc_html(
 					sprintf(
 						/* translators: 1: AI provider name, 2: error message. */
-						__( 'Could not reach %1$s: %2$s', 'ai-wordpress-admin-assistant' ),
+						__( 'Could not reach %1$s: %2$s', 'ai-admin-assistant' ),
 						$this->get_name(),
 						$response->get_error_message()
 					)
@@ -101,7 +101,7 @@ abstract class AbstractProvider implements AIProviderInterface {
 				esc_html(
 					sprintf(
 						/* translators: 1: AI provider name, 2: HTTP status code, 3: error message from the provider. */
-						__( '%1$s returned HTTP %2$d. %3$s', 'ai-wordpress-admin-assistant' ),
+						__( '%1$s returned HTTP %2$d. %3$s', 'ai-admin-assistant' ),
 						$this->get_name(),
 						$status,
 						$detail
@@ -115,7 +115,7 @@ abstract class AbstractProvider implements AIProviderInterface {
 				esc_html(
 					sprintf(
 						/* translators: %s: AI provider name. */
-						__( '%s returned a response that is not valid JSON.', 'ai-wordpress-admin-assistant' ),
+						__( '%s returned a response that is not valid JSON.', 'ai-admin-assistant' ),
 						$this->get_name()
 					)
 				)
