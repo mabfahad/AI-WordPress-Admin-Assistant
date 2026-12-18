@@ -1,162 +1,118 @@
 <?php
+/**
+ * Plugins tool.
+ *
+ * @package AIWordPressAssistant
+ */
 
 namespace AIWordPressAssistant\Tools;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Get information about installed WordPress plugins.
- *
- * This is a read-only tool.
- *
- * The AI can use this tool to answer questions about:
- *
- * - Installed plugins
- * - Active plugins
- * - Inactive plugins
- * - Plugin versions
- * - Plugin authors
+ * Read-only list of installed plugins.
  */
 class GetPluginsTool implements ToolInterface {
 
-    /**
-     * Get the tool identifier.
-     *
-     * @return string
-     */
-    public function get_name(): string {
-        return 'get_plugins';
-    }
+	/**
+	 * Tool name.
+	 *
+	 * @return string
+	 */
+	public function get_name(): string {
+		return 'get_plugins';
+	}
 
-    /**
-     * Get the tool description.
-     *
-     * This description is provided to the AI model so
-     * it knows when this tool should be used.
-     *
-     * @return string
-     */
-    public function get_description(): string {
-        return 'Get information about installed WordPress plugins, including their names, versions, authors, and whether they are active or inactive.';
-    }
+	/**
+	 * Tool description.
+	 *
+	 * @return string
+	 */
+	public function get_description(): string {
+		return 'List installed WordPress plugins with name, version, author, whether each is active, and whether an update is available. Can filter by status.';
+	}
 
-    /**
-     * Get the JSON schema for tool arguments.
-     *
-     * This tool does not require arguments.
-     *
-     * @return array
-     */
-    public function get_parameters(): array {
-        return [
-            'type'       => 'object',
-            'properties' => [],
-        ];
-    }
+	/**
+	 * Argument schema.
+	 *
+	 * @return array
+	 */
+	public function get_parameters(): array {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'status' => array(
+					'type'        => 'string',
+					'description' => 'Which plugins to list. Defaults to all.',
+					'enum'        => array( 'all', 'active', 'inactive', 'update_available' ),
+				),
+			),
+		);
+	}
 
-    /**
-     * Execute the tool.
-     *
-     * @param array $arguments Tool arguments.
-     *
-     * @return array
-     */
-    public function execute( array $arguments = [] ): array {
+	/**
+	 * Required capability.
+	 *
+	 * @return string
+	 */
+	public function get_capability(): string {
+		return 'activate_plugins';
+	}
 
-        /*
-         * WordPress does not load the plugin administration
-         * functions on every request.
-         *
-         * Make sure get_plugins() is available.
-         */
-        if ( ! function_exists( 'get_plugins' ) ) {
-            require_once ABSPATH . 'wp-admin/includes/plugin.php';
-        }
+	/**
+	 * Run the tool.
+	 *
+	 * @param array $arguments Arguments.
+	 *
+	 * @return array
+	 */
+	public function execute( array $arguments = array() ): array {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
 
-        /*
-         * Get all installed plugins.
-         *
-         * The returned array is keyed by the plugin's
-         * relative plugin file.
-         */
-        $plugins = get_plugins();
+		$status  = Arguments::choice( $arguments, 'status', array( 'all', 'active', 'inactive', 'update_available' ), 'all' );
+		$updates = get_site_transient( 'update_plugins' );
+		$updates = is_object( $updates ) && isset( $updates->response ) ? (array) $updates->response : array();
 
-        /*
-         * Get the list of currently active plugins.
-         */
-        $active_plugins = get_option(
-            'active_plugins',
-            []
-        );
+		$list   = array();
+		$active = 0;
 
-        /*
-         * Normalize the active plugin list.
-         */
-        if ( ! is_array( $active_plugins ) ) {
-            $active_plugins = [];
-        }
+		foreach ( get_plugins() as $file => $data ) {
+			$is_active = is_plugin_active( $file );
+			$update    = isset( $updates[ $file ]->new_version ) ? (string) $updates[ $file ]->new_version : null;
 
-        /*
-         * Prepare the structured plugin list.
-         */
-        $plugin_list = [];
+			if ( $is_active ) {
+				++$active;
+			}
 
-        foreach ( $plugins as $plugin_file => $plugin_data ) {
+			if (
+				( 'active' === $status && ! $is_active ) ||
+				( 'inactive' === $status && $is_active ) ||
+				( 'update_available' === $status && null === $update )
+			) {
+				continue;
+			}
 
-            /*
-             * Determine whether this plugin is currently
-             * active.
-             */
-            $is_active = in_array(
-                $plugin_file,
-                $active_plugins,
-                true
-            );
+			$list[] = array(
+				'file'             => $file,
+				'name'             => $data['Name'] ?? '',
+				'version'          => $data['Version'] ?? '',
+				'author'           => wp_strip_all_tags( $data['Author'] ?? '' ),
+				'active'           => $is_active,
+				'network_active'   => is_multisite() && is_plugin_active_for_network( $file ),
+				'update_available' => $update,
+			);
+		}//end foreach
 
-            /*
-             * Return only the information that is useful
-             * to the AI.
-             */
-            $plugin_list[] = [
-                'file'        => $plugin_file,
-                'name'        => $plugin_data['Name'] ?? '',
-                'version'     => $plugin_data['Version'] ?? '',
-                'description' => $plugin_data['Description'] ?? '',
-                'author'      => $plugin_data['Author'] ?? '',
-                'plugin_uri'  => $plugin_data['PluginURI'] ?? '',
-                'active'      => $is_active,
-            ];
-        }
+		$total = count( get_plugins() );
 
-        /*
-         * Count active and inactive plugins.
-         */
-        $active_count = 0;
-
-        foreach ( $plugin_list as $plugin ) {
-
-            if ( ! empty( $plugin['active'] ) ) {
-                $active_count++;
-            }
-        }
-
-        /*
-         * Calculate the inactive plugin count.
-         */
-        $inactive_count = count( $plugin_list ) - $active_count;
-
-        /*
-         * Return structured data.
-         *
-         * The tool should not generate a human-readable
-         * response. Gemini will decide how to present
-         * this information to the user.
-         */
-        return [
-            'total'    => count( $plugin_list ),
-            'active'   => $active_count,
-            'inactive' => $inactive_count,
-            'plugins'  => $plugin_list,
-        ];
-    }
+		return array(
+			'total_installed' => $total,
+			'active'          => $active,
+			'inactive'        => $total - $active,
+			'filter'          => $status,
+			'plugins'         => $list,
+		);
+	}
 }
