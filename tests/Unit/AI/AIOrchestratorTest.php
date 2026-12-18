@@ -119,6 +119,18 @@ final class AIOrchestratorTest extends TestCase {
 		$this->assertSame( array( 'error' => 'DB down' ), $this->provider->continue_calls[0]['tool_results'][0]->get_result() );
 	}
 
+	public function test_escaped_error_messages_reach_the_model_readable(): void {
+		$this->registry->register( new FakeTool( 'quoted', 'manage_options', array(), new \RuntimeException( esc_html( "Can't read \"x\"" ) ) ) );
+		$this->provider->queue = array(
+			$this->calls( new AIToolCall( 'c1', 'quoted', array() ) ),
+			$this->text( 'Sorry.' ),
+		);
+
+		( new AIOrchestrator( $this->provider, $this->registry ) )->respond( 'Go' );
+
+		$this->assertSame( 'Can\'t read "x"', $this->provider->continue_calls[0]['tool_results'][0]->get_result()['error'] );
+	}
+
 	public function test_stops_after_max_iterations(): void {
 		$GLOBALS['ai_wp_assistant_test']['filters']['ai_wp_assistant_max_tool_iterations'] = static fn() => 2;
 

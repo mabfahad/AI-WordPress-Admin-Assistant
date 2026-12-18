@@ -132,15 +132,19 @@ class ToolRegistry {
 
 		if ( null === $tool ) {
 			throw new ToolException(
-				/* translators: %s: tool name. */
-				sprintf( __( 'Unknown tool: %s', 'ai-wordpress-admin-assistant' ), $name )
+				esc_html(
+					/* translators: %s: tool name. */
+					sprintf( __( 'Unknown tool: %s', 'ai-wordpress-admin-assistant' ), $name )
+				)
 			);
 		}
 
 		if ( ! current_user_can( $tool->get_capability() ) ) {
 			throw new ToolException(
-				/* translators: %s: tool name. */
-				sprintf( __( 'The current user is not allowed to use the %s tool.', 'ai-wordpress-admin-assistant' ), $name )
+				esc_html(
+					/* translators: %s: tool name. */
+					sprintf( __( 'The current user is not allowed to use the %s tool.', 'ai-wordpress-admin-assistant' ), $name )
+				)
 			);
 		}
 

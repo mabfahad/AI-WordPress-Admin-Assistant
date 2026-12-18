@@ -51,7 +51,7 @@ class AIProviderFactory {
 		$provider = apply_filters( 'ai_wp_assistant_provider', $provider, $id, $api_key );
 
 		if ( ! $provider instanceof AIProviderInterface ) {
-			throw new ProviderException( __( 'The AI provider is not valid.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'The AI provider is not valid.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		return $provider;

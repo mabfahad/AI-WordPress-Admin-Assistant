@@ -153,7 +153,7 @@ class AssistantController {
 			$orchestrator = ( $this->orchestrator_factory )();
 
 			if ( ! $orchestrator instanceof AIOrchestrator ) {
-				throw new ProviderException( __( 'The assistant is not available.', 'ai-wordpress-admin-assistant' ) );
+				throw new ProviderException( esc_html( __( 'The assistant is not available.', 'ai-wordpress-admin-assistant' ) ) );
 			}
 
 			$reply = $orchestrator->respond( (string) $request->get_param( 'message' ), $history );
@@ -162,7 +162,8 @@ class AssistantController {
 		} catch ( ProviderException $exception ) {
 			return new WP_Error(
 				'ai_wp_assistant_provider_error',
-				$exception->getMessage(),
+				// Messages are escaped when thrown; the client shows them as text.
+				wp_specialchars_decode( $exception->getMessage(), ENT_QUOTES ),
 				array( 'status' => 502 )
 			);
 		} catch ( \Throwable $exception ) {

@@ -109,7 +109,7 @@ class AnthropicProvider extends AbstractProvider {
 		$state = $response->get_state();
 
 		if ( empty( $state['messages'] ) ) {
-			throw new ProviderException( __( 'The Anthropic conversation state is missing.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'The Anthropic conversation state is missing.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		$blocks = array();
@@ -133,7 +133,7 @@ class AnthropicProvider extends AbstractProvider {
 		}
 
 		if ( empty( $blocks ) ) {
-			throw new ProviderException( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		// Every result goes back in a single user message.
@@ -191,7 +191,7 @@ class AnthropicProvider extends AbstractProvider {
 		$data = $this->post_json( self::API_URL, $headers, $body );
 
 		if ( 'refusal' === ( $data['stop_reason'] ?? '' ) ) {
-			throw new ProviderException( __( 'The model declined to answer this request.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'The model declined to answer this request.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		$content    = isset( $data['content'] ) && is_array( $data['content'] ) ? $data['content'] : array();
@@ -213,7 +213,7 @@ class AnthropicProvider extends AbstractProvider {
 		}
 
 		if ( '' === $text && empty( $tool_calls ) ) {
-			throw new ProviderException( __( 'Anthropic returned an empty response.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'Anthropic returned an empty response.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		// Keep the assistant turn exactly as returned so it can be replayed.

@@ -122,7 +122,7 @@ class AIOrchestrator {
 		}
 
 		throw new ProviderException(
-			__( 'The assistant needed too many tool calls to answer. Try asking a more specific question.', 'ai-wordpress-admin-assistant' )
+			esc_html( __( 'The assistant needed too many tool calls to answer. Try asking a more specific question.', 'ai-wordpress-admin-assistant' ) )
 		);
 	}
 
@@ -153,7 +153,7 @@ class AIOrchestrator {
 			return new AIToolResult(
 				$tool_call->get_id(),
 				$name,
-				array( 'error' => $exception->getMessage() ),
+				array( 'error' => wp_specialchars_decode( $exception->getMessage(), ENT_QUOTES ) ),
 				true
 			);
 		}//end try

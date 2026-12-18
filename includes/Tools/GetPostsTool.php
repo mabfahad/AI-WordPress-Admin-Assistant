@@ -94,16 +94,18 @@ class GetPostsTool implements ToolInterface {
 
 		if ( null === $object || ! $object->show_ui ) {
 			throw new ToolException(
-				sprintf(
-					'Unknown post type "%s". Available: %s.',
-					$post_type,
-					implode( ', ', get_post_types( array( 'show_ui' => true ) ) )
+				esc_html(
+					sprintf(
+						'Unknown post type "%s". Available: %s.',
+						$post_type,
+						implode( ', ', get_post_types( array( 'show_ui' => true ) ) )
+					)
 				)
 			);
 		}
 
 		if ( ! current_user_can( $object->cap->edit_posts ) ) {
-			throw new ToolException( sprintf( 'The current user cannot view %s.', $post_type ) );
+			throw new ToolException( esc_html( sprintf( 'The current user cannot view %s.', $post_type ) ) );
 		}
 
 		$status = Arguments::choice( $arguments, 'status', self::STATUSES, 'any' );

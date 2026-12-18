@@ -114,7 +114,7 @@ class GeminiProvider extends AbstractProvider {
 		$interaction_id = $response->get_interaction_id();
 
 		if ( empty( $interaction_id ) ) {
-			throw new ProviderException( __( 'The Gemini interaction ID is missing.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'The Gemini interaction ID is missing.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		$input = array();
@@ -138,7 +138,7 @@ class GeminiProvider extends AbstractProvider {
 		}
 
 		if ( empty( $input ) ) {
-			throw new ProviderException( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		$model = (string) ( $response->get_model() ?? $this->model_from( $options, self::DEFAULT_MODEL ) );
@@ -190,11 +190,11 @@ class GeminiProvider extends AbstractProvider {
 		$text           = $this->extract_text( $data );
 
 		if ( ! empty( $tool_calls ) && empty( $interaction_id ) ) {
-			throw new ProviderException( __( 'Gemini requested a tool without returning an interaction ID.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'Gemini requested a tool without returning an interaction ID.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		if ( '' === $text && empty( $tool_calls ) ) {
-			throw new ProviderException( __( 'Gemini returned an empty response.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'Gemini returned an empty response.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		return new AIResponse(

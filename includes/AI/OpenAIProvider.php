@@ -98,7 +98,7 @@ class OpenAIProvider extends AbstractProvider {
 		$state = $response->get_state();
 
 		if ( empty( $state['input'] ) ) {
-			throw new ProviderException( __( 'The OpenAI conversation state is missing.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'The OpenAI conversation state is missing.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		$added = 0;
@@ -117,7 +117,7 @@ class OpenAIProvider extends AbstractProvider {
 		}
 
 		if ( 0 === $added ) {
-			throw new ProviderException( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		return $this->send( $state, $options );
@@ -185,7 +185,7 @@ class OpenAIProvider extends AbstractProvider {
 		}
 
 		if ( '' === $text && empty( $tool_calls ) ) {
-			throw new ProviderException( __( 'OpenAI returned an empty response.', 'ai-wordpress-admin-assistant' ) );
+			throw new ProviderException( esc_html( __( 'OpenAI returned an empty response.', 'ai-wordpress-admin-assistant' ) ) );
 		}
 
 		// Output items, reasoning included, are replayed with the tool outputs.
