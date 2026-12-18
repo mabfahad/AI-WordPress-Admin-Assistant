@@ -1,80 +1,396 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const form = document.getElementById('ai-wp-assistant-form');
-    const input = document.getElementById('ai-wp-assistant-input');
-    const messages = document.getElementById('ai-wp-assistant-messages');
+/**
+ * AI Assistant chat screen.
+ *
+ * Replies are Markdown. They are rendered by building DOM nodes with
+ * textContent, never innerHTML, so model output cannot inject markup.
+ *
+ * @package AIWordPressAssistant
+ */
+( function () {
+	'use strict';
 
-    if (!form || !input || !messages) {
-        return;
-    }
+	const config = window.AIWPAssistant;
 
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
+	if ( ! config ) {
+		return;
+	}
 
-        const message = input.value.trim();
+	const i18n = config.i18n || {};
 
-        if (!message) {
-            return;
-        }
+	/**
+	 * Return a link URL if it is safe to open, else null.
+	 *
+	 * @param {string} href Link target from the model.
+	 * @return {string|null} Absolute URL or null.
+	 */
+	function safeUrl( href ) {
+		try {
+			const url = new URL( href, window.location.href );
+			return [ 'http:', 'https:' ].includes( url.protocol ) ? url.href : null;
+		} catch ( e ) {
+			return null;
+		}
+	}
 
-        addMessage('user', message);
+	/**
+	 * Append inline Markdown (code, bold, italic, links) to a parent node.
+	 *
+	 * @param {HTMLElement} parent Parent element.
+	 * @param {string}      text   Inline Markdown.
+	 */
+	function renderInline( parent, text ) {
+		const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\[[^\]]+\]\([^)\s]+\))|(\*[^*\s][^*]*\*)/g;
+		let last = 0;
+		let match;
 
-        input.value = '';
+		while ( ( match = pattern.exec( text ) ) !== null ) {
+			if ( match.index > last ) {
+				parent.appendChild( document.createTextNode( text.slice( last, match.index ) ) );
+			}
 
-        const button = form.querySelector('button');
-        button.disabled = true;
+			const token = match[ 0 ];
+			let node;
 
-        try {
-            const response = await fetch(AIWPAssistant.restUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-WP-Nonce': AIWPAssistant.nonce,
-                },
-                body: JSON.stringify({
-                    message,
-                }),
-            });
+			if ( match[ 1 ] ) {
+				node = document.createElement( 'code' );
+				node.textContent = token.slice( 1, -1 );
+			} else if ( match[ 2 ] ) {
+				node = document.createElement( 'strong' );
+				renderInline( node, token.slice( 2, -2 ) );
+			} else if ( match[ 3 ] ) {
+				const parts = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec( token );
+				const href = parts ? safeUrl( parts[ 2 ] ) : null;
 
-            const data = await response.json();
+				if ( href ) {
+					node = document.createElement( 'a' );
+					node.href = href;
+					node.textContent = parts[ 1 ];
 
-            if (!response.ok) {
-                throw new Error(
-                    data.message || AIWPAssistant.i18n.error
-                );
-            }
+					if ( new URL( href ).origin !== window.location.origin ) {
+						node.target = '_blank';
+						node.rel = 'noopener noreferrer';
+					}
+				} else {
+					node = document.createTextNode( parts ? parts[ 1 ] : token );
+				}
+			} else {
+				node = document.createElement( 'em' );
+				node.textContent = token.slice( 1, -1 );
+			}
 
-            addMessage('assistant', data.message);
-        } catch (error) {
-            addMessage(
-                'assistant',
-                error.message || AIWPAssistant.i18n.error
-            );
-        } finally {
-            button.disabled = false;
-            input.focus();
-        }
-    });
+			parent.appendChild( node );
+			last = match.index + token.length;
+		}
 
-    function addMessage(role, message) {
-        const wrapper = document.createElement('div');
+		if ( last < text.length ) {
+			parent.appendChild( document.createTextNode( text.slice( last ) ) );
+		}
+	}
 
-        wrapper.className =
-            `ai-wp-assistant__message ai-wp-assistant__message--${role}`;
+	/**
+	 * Render Markdown blocks (headings, lists, code fences, tables, paragraphs).
+	 *
+	 * @param {string} markdown Markdown text.
+	 * @return {DocumentFragment} Rendered nodes.
+	 */
+	function renderMarkdown( markdown ) {
+		const fragment = document.createDocumentFragment();
+		const lines = String( markdown ).replace( /\r\n/g, '\n' ).split( '\n' );
+		let i = 0;
 
-        const label = document.createElement('strong');
+		while ( i < lines.length ) {
+			const line = lines[ i ];
 
-        label.textContent =
-            role === 'user' ? 'You:' : 'Assistant:';
+			if ( /^```/.test( line ) ) {
+				const pre = document.createElement( 'pre' );
+				const code = document.createElement( 'code' );
+				const body = [];
 
-        const content = document.createElement('p');
+				i++;
+				while ( i < lines.length && ! /^```/.test( lines[ i ] ) ) {
+					body.push( lines[ i ] );
+					i++;
+				}
+				i++;
 
-        content.textContent = message;
+				code.textContent = body.join( '\n' );
+				pre.appendChild( code );
+				fragment.appendChild( pre );
+				continue;
+			}
 
-        wrapper.appendChild(label);
-        wrapper.appendChild(content);
+			const heading = /^(#{1,6})\s+(.*)$/.exec( line );
 
-        messages.appendChild(wrapper);
+			if ( heading ) {
+				// Page already has h1; keep reply headings small.
+				const level = Math.min( 6, heading[ 1 ].length + 2 );
+				const h = document.createElement( 'h' + level );
+				renderInline( h, heading[ 2 ] );
+				fragment.appendChild( h );
+				i++;
+				continue;
+			}
 
-        messages.scrollTop = messages.scrollHeight;
-    }
-});
+			if ( /^\s*([-*+]|\d+[.)])\s+/.test( line ) ) {
+				const ordered = /^\s*\d+[.)]\s+/.test( line );
+				const list = document.createElement( ordered ? 'ol' : 'ul' );
+
+				while ( i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test( lines[ i ] ) ) {
+					const item = document.createElement( 'li' );
+					renderInline( item, lines[ i ].replace( /^\s*([-*+]|\d+[.)])\s+/, '' ) );
+					list.appendChild( item );
+					i++;
+				}
+
+				fragment.appendChild( list );
+				continue;
+			}
+
+			if ( /^\s*\|.*\|\s*$/.test( line ) ) {
+				const rows = [];
+
+				while ( i < lines.length && /^\s*\|.*\|\s*$/.test( lines[ i ] ) ) {
+					rows.push( lines[ i ] );
+					i++;
+				}
+
+				fragment.appendChild( renderTable( rows ) );
+				continue;
+			}
+
+			if ( '' === line.trim() ) {
+				i++;
+				continue;
+			}
+
+			const paragraph = document.createElement( 'p' );
+			const text = [];
+
+			while (
+				i < lines.length &&
+				'' !== lines[ i ].trim() &&
+				! /^(```|#{1,6}\s|\s*([-*+]|\d+[.)])\s+|\s*\|)/.test( lines[ i ] )
+			) {
+				text.push( lines[ i ] );
+				i++;
+			}
+
+			text.forEach( ( part, index ) => {
+				if ( index > 0 ) {
+					paragraph.appendChild( document.createElement( 'br' ) );
+				}
+				renderInline( paragraph, part );
+			} );
+
+			fragment.appendChild( paragraph );
+		}
+
+		return fragment;
+	}
+
+	/**
+	 * Render a Markdown table.
+	 *
+	 * @param {string[]} rows Table lines.
+	 * @return {HTMLTableElement} Table.
+	 */
+	function renderTable( rows ) {
+		const table = document.createElement( 'table' );
+		table.className = 'widefat striped';
+
+		const cells = ( row ) => row.trim().replace( /^\||\|$/g, '' ).split( '|' ).map( ( c ) => c.trim() );
+		const isDivider = ( row ) => /^\s*\|?\s*:?-{2,}/.test( row );
+		const thead = document.createElement( 'thead' );
+		const tbody = document.createElement( 'tbody' );
+
+		rows.forEach( ( row, index ) => {
+			if ( isDivider( row ) ) {
+				return;
+			}
+
+			const header = 0 === index && rows.length > 1 && isDivider( rows[ 1 ] );
+			const tr = document.createElement( 'tr' );
+
+			cells( row ).forEach( ( value ) => {
+				const cell = document.createElement( header ? 'th' : 'td' );
+				renderInline( cell, value );
+				tr.appendChild( cell );
+			} );
+
+			( header ? thead : tbody ).appendChild( tr );
+		} );
+
+		if ( thead.children.length ) {
+			table.appendChild( thead );
+		}
+		table.appendChild( tbody );
+
+		return table;
+	}
+
+	document.addEventListener( 'DOMContentLoaded', () => {
+		const form = document.getElementById( 'ai-wp-assistant-form' );
+		const input = document.getElementById( 'ai-wp-assistant-input' );
+		const messages = document.getElementById( 'ai-wp-assistant-messages' );
+		const clear = document.getElementById( 'ai-wp-assistant-clear' );
+
+		if ( ! form || ! input || ! messages ) {
+			return;
+		}
+
+		const submit = form.querySelector( 'button[type="submit"]' );
+		const welcome = messages.innerHTML;
+		let history = loadHistory();
+		let busy = false;
+
+		history.forEach( ( entry ) => addMessage( entry.role, entry.content, entry.tools ) );
+
+		function loadHistory() {
+			try {
+				const stored = JSON.parse( window.sessionStorage.getItem( config.storageKey ) || '[]' );
+				return Array.isArray( stored ) ? stored : [];
+			} catch ( e ) {
+				return [];
+			}
+		}
+
+		function saveHistory() {
+			try {
+				window.sessionStorage.setItem( config.storageKey, JSON.stringify( history.slice( -50 ) ) );
+			} catch ( e ) {
+				// Storage full or disabled: the conversation still works for this page view.
+			}
+		}
+
+		/**
+		 * Add a message bubble.
+		 *
+		 * @param {string}   role    user, assistant or error.
+		 * @param {string}   content Message text.
+		 * @param {string[]} tools   Tools used for the reply.
+		 * @return {HTMLElement} Message element.
+		 */
+		function addMessage( role, content, tools ) {
+			const wrapper = document.createElement( 'div' );
+			wrapper.className = 'ai-wp-assistant__message ai-wp-assistant__message--' + role;
+
+			const label = document.createElement( 'strong' );
+			label.textContent = 'user' === role ? i18n.you : i18n.assistant;
+			wrapper.appendChild( label );
+
+			const body = document.createElement( 'div' );
+			body.className = 'ai-wp-assistant__content';
+
+			if ( 'assistant' === role ) {
+				body.appendChild( renderMarkdown( content ) );
+			} else {
+				const p = document.createElement( 'p' );
+				p.textContent = content;
+				body.appendChild( p );
+			}
+
+			wrapper.appendChild( body );
+
+			if ( Array.isArray( tools ) && tools.length ) {
+				const meta = document.createElement( 'p' );
+				meta.className = 'ai-wp-assistant__tools';
+				meta.textContent = i18n.toolsUsed + ' ' + tools.join( ', ' );
+				wrapper.appendChild( meta );
+			}
+
+			messages.appendChild( wrapper );
+			messages.scrollTop = messages.scrollHeight;
+
+			return wrapper;
+		}
+
+		function setBusy( value ) {
+			busy = value;
+			submit.disabled = value;
+			form.setAttribute( 'aria-busy', value ? 'true' : 'false' );
+		}
+
+		async function send() {
+			const message = input.value.trim();
+
+			if ( ! message || busy ) {
+				return;
+			}
+
+			const previous = history.map( ( entry ) => ( { role: entry.role, content: entry.content } ) );
+
+			addMessage( 'user', message );
+			history.push( { role: 'user', content: message } );
+			saveHistory();
+
+			input.value = '';
+			setBusy( true );
+
+			const pending = addMessage( 'assistant', i18n.thinking );
+			pending.classList.add( 'ai-wp-assistant__message--pending' );
+
+			try {
+				const response = await window.fetch( config.restUrl, {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': config.nonce,
+					},
+					body: JSON.stringify( { message, history: previous } ),
+				} );
+
+				let data = {};
+
+				try {
+					data = await response.json();
+				} catch ( e ) {
+					data = {};
+				}
+
+				if ( ! response.ok ) {
+					throw new Error( data.message || i18n.error );
+				}
+
+				pending.remove();
+				addMessage( 'assistant', data.message || '', data.tools_used );
+				history.push( { role: 'assistant', content: data.message || '', tools: data.tools_used || [] } );
+				saveHistory();
+			} catch ( error ) {
+				pending.remove();
+				addMessage( 'error', error.message || i18n.error );
+				// Drop the unanswered question so the next request has a valid history.
+				history.pop();
+				saveHistory();
+			} finally {
+				setBusy( false );
+				input.focus();
+			}
+		}
+
+		form.addEventListener( 'submit', ( event ) => {
+			event.preventDefault();
+			send();
+		} );
+
+		input.addEventListener( 'keydown', ( event ) => {
+			if ( 'Enter' === event.key && ! event.shiftKey && ! event.isComposing ) {
+				event.preventDefault();
+				send();
+			}
+		} );
+
+		if ( clear ) {
+			clear.addEventListener( 'click', () => {
+				if ( history.length && ! window.confirm( i18n.confirmClear ) ) {
+					return;
+				}
+
+				history = [];
+				saveHistory();
+				messages.innerHTML = welcome; // Server-rendered markup captured at load.
+				input.focus();
+			} );
+		}
+	} );
+}() );
