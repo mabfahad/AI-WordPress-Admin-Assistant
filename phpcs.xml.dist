@@ -18,6 +18,10 @@
 	<rule ref="WordPress">
 		<!-- Classes follow PSR-4 file names so they can be autoloaded. -->
 		<exclude name="WordPress.Files.FileName"/>
+		<!-- Exception messages are never printed as HTML: they are returned in REST
+		     JSON and rendered by the chat UI with textContent. Escaping them would show
+		     HTML entities to the user. -->
+		<exclude name="WordPress.Security.EscapeOutput.ExceptionNotEscaped"/>
 	</rule>
 	<rule ref="PHPCompatibilityWP"/>
 
