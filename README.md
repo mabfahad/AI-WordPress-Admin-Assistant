@@ -1,2 +1,40 @@
-# AI-WordPress-Admin-Assistant
-An extensible AI-powered WordPress admin assistant with tool calling, WordPress/WooCommerce integrations, structured AI responses, permission-aware execution, and provider abstraction.
+# AI WordPress Admin Assistant
+
+An AI assistant for the WordPress admin. Ask questions about your site in plain language; the assistant calls read-only, permission-aware tools to fetch real site data before answering.
+
+- **Providers:** OpenAI (Responses API), Anthropic (Messages API) and Google Gemini (Interactions API), each with configurable model.
+- **Tools:** site info, posts/pages, plugins, themes, updates, users, comments, and WooCommerce stats, orders and products.
+- **Safe by design:** tools are read-only, each requires a capability, the assistant only gets the tools the current user may use, and personal data such as e-mail addresses is left out.
+
+See [readme.txt](readme.txt) for the user documentation, external-services disclosure and developer hooks.
+
+## Requirements
+
+WordPress 6.5+, PHP 8.1+.
+
+## Development
+
+```bash
+composer install
+composer lint                # WordPress Coding Standards + PHPCompatibility
+composer test                # unit tests, no WordPress needed
+composer test:integration    # integration tests against a local site
+```
+
+Integration tests load `wp-load.php` four directories up (a plugin inside `wp-content/plugins`), or the path in `WP_LOAD_PATH`. They create and delete their own fixtures and never call a real AI provider.
+
+### Adding a tool
+
+```php
+add_action( 'ai_wp_assistant_register_tools', function ( $registry ) {
+	$registry->register( new My_Tool() ); // implements AIWordPressAssistant\Tools\ToolInterface
+} );
+```
+
+## Release
+
+The plugin has no runtime Composer dependencies. Build a release without dev files using `.distignore`, e.g. `wp dist-archive .`.
+
+## License
+
+GPL-2.0-or-later
