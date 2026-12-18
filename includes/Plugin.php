@@ -1,153 +1,118 @@
 <?php
+/**
+ * Plugin bootstrap.
+ *
+ * @package AIWordPressAssistant
+ */
 
 namespace AIWordPressAssistant;
 
 use AIWordPressAssistant\Admin\AdminMenu;
-use AIWordPressAssistant\REST\AssistantController;
 use AIWordPressAssistant\AI\AIOrchestrator;
-use AIWordPressAssistant\AI\OpenAIProvider;
 use AIWordPressAssistant\AI\AIProviderFactory;
+use AIWordPressAssistant\REST\AssistantController;
 use AIWordPressAssistant\Settings\Settings;
 use AIWordPressAssistant\Settings\SettingsPage;
 use AIWordPressAssistant\Tools\ToolRegistry;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Wires the plugin's services into WordPress.
+ */
 class Plugin {
 
-    /**
-     * Initialize the plugin.
-     *
-     * @return void
-     */
+	public const MENU_SLUG     = 'ai-wordpress-admin-assistant';
+	public const SETTINGS_SLUG = 'ai-wordpress-admin-assistant-settings';
 
-    private AIOrchestrator $ai_orchestrator;
-    private Settings $settings;
-    private ToolRegistry $tool_registry;
-    public function init(): void {
-        $this->settings = new Settings();
-        $this->initialize_ai();
-        $this->register_admin();
-        $this->register_settings();
-        $this->register_rest_api();
-    }
+	/**
+	 * Settings.
+	 *
+	 * @var Settings
+	 */
+	private Settings $settings;
 
-    /**
-     * Register admin functionality.
-     *
-     * @return void
-     */
-    private function register_admin(): void {
-        $admin_menu = new AdminMenu();
+	/**
+	 * Capability needed to use the assistant.
+	 *
+	 * Individual tools additionally check their own capability, so a user
+	 * given access only sees data they could already see in the admin.
+	 *
+	 * @return string
+	 */
+	public static function capability(): string {
+		/**
+		 * Filters the capability required to use the AI assistant.
+		 *
+		 * @param string $capability Capability. Default manage_options.
+		 */
+		return (string) apply_filters( 'ai_wp_assistant_capability', 'manage_options' );
+	}
 
-        add_action(
-            'admin_menu',
-            [ $admin_menu, 'register' ]
-        );
+	/**
+	 * Hook the plugin into WordPress.
+	 *
+	 * @return void
+	 */
+	public function init(): void {
+		$this->settings = new Settings();
 
-        add_action(
-            'admin_enqueue_scripts',
-            [ $this, 'enqueue_admin_assets' ]
-        );
-    }
+		$settings_page = new SettingsPage( $this->settings );
+		$admin_menu    = new AdminMenu( $this->settings, $settings_page );
 
-    /**
-     * Register REST API.
-     *
-     * @return void
-     */
-    private function register_rest_api(): void {
-        $controller = new AssistantController($this->ai_orchestrator);
+		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
+		add_action( 'admin_init', array( $settings_page, 'register' ) );
+		add_action( 'admin_enqueue_scripts', array( $admin_menu, 'enqueue_assets' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( AI_WP_ASSISTANT_FILE ), array( $this, 'action_links' ) );
+		add_action( 'before_woocommerce_init', array( $this, 'declare_woocommerce_compatibility' ) );
 
-        add_action(
-            'rest_api_init',
-            [ $controller, 'register_routes' ]
-        );
-    }
+		$controller = new AssistantController( fn() => $this->make_orchestrator() );
 
-    /**
-     * Enqueue admin assets.
-     *
-     * @param string $hook_suffix Current admin page.
-     *
-     * @return void
-     */
-    public function enqueue_admin_assets( string $hook_suffix ): void {
-        if ( 'toplevel_page_ai-wordpress-admin-assistant' !== $hook_suffix ) {
-            return;
-        }
+		add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
+	}
 
-        wp_enqueue_style(
-            'ai-wp-assistant-admin',
-            AI_WP_ASSISTANT_URL . 'assets/css/admin.css',
-            [],
-            AI_WP_ASSISTANT_VERSION
-        );
+	/**
+	 * Build the orchestrator for the configured provider.
+	 *
+	 * @return AIOrchestrator
+	 */
+	public function make_orchestrator(): AIOrchestrator {
+		$factory = new AIProviderFactory( $this->settings );
+		$tools   = new ToolRegistry();
 
-        wp_enqueue_script(
-            'ai-wp-assistant-admin',
-            AI_WP_ASSISTANT_URL . 'assets/js/admin.js',
-            [],
-            AI_WP_ASSISTANT_VERSION,
-            true
-        );
+		$tools->register_defaults();
 
-        wp_localize_script(
-            'ai-wp-assistant-admin',
-            'AIWPAssistant',
-            [
-                'restUrl' => esc_url_raw(
-                    rest_url( 'ai-assistant/v1/chat' )
-                ),
-                'nonce'   => wp_create_nonce( 'wp_rest' ),
-                'i18n'    => [
-                    'error' => __(
-                        'Something went wrong. Please try again.',
-                        'ai-wordpress-admin-assistant'
-                    ),
-                ],
-            ]
-        );
-    }
+		return new AIOrchestrator( $factory->make(), $tools, $factory->options() );
+	}
 
-    private function initialize_ai(): void {
+	/**
+	 * Add a Settings link on the Plugins screen.
+	 *
+	 * @param array $links Action links.
+	 *
+	 * @return array
+	 */
+	public function action_links( array $links ): array {
+		array_unshift(
+			$links,
+			sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( admin_url( 'admin.php?page=' . self::SETTINGS_SLUG ) ),
+				esc_html__( 'Settings', 'ai-wordpress-admin-assistant' )
+			)
+		);
 
-        $this->tool_registry = new ToolRegistry();
+		return $links;
+	}
 
-        $factory = new AIProviderFactory(
-            $this->settings
-        );
-
-        $provider = $factory->make();
-
-        $this->ai_orchestrator = new AIOrchestrator(
-            $provider,
-            $this->tool_registry
-        );
-    }
-
-    private function register_settings(): void {
-        $settings_page = new SettingsPage(
-            $this->settings
-        );
-
-        add_action(
-            'admin_init',
-            [ $settings_page, 'register' ]
-        );
-
-        add_action(
-            'admin_menu',
-            function () use ( $settings_page ) {
-                add_submenu_page(
-                    'ai-wordpress-admin-assistant',
-                    __( 'Settings', 'ai-wordpress-admin-assistant' ),
-                    __( 'Settings', 'ai-wordpress-admin-assistant' ),
-                    'manage_options',
-                    'ai-wordpress-admin-assistant-settings',
-                    [ $settings_page, 'render' ]
-                );
-            }
-        );
-    }
+	/**
+	 * Declare compatibility with WooCommerce High-Performance Order Storage.
+	 *
+	 * @return void
+	 */
+	public function declare_woocommerce_compatibility(): void {
+		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', AI_WP_ASSISTANT_FILE, true );
+		}
+	}
 }
