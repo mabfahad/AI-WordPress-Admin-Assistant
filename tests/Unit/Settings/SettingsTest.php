@@ -74,24 +74,36 @@ final class SettingsTest extends TestCase {
 		$this->store( array( 'openai_api_key' => 'sk-saved' ) );
 		$page = new SettingsPage( new Settings() );
 
+		// Form submissions: the key field is "{id}_api_key_new".
 		$output = $page->sanitize(
 			array(
-				'provider'       => 'openai',
-				'openai_api_key' => '',
+				'provider'           => 'openai',
+				'openai_api_key_new' => '',
 			)
 		);
 		$this->assertSame( 'sk-saved', $output['openai_api_key'] );
 
-		$output = $page->sanitize( array( 'openai_api_key' => '  sk-new  ' ) );
+		$output = $page->sanitize( array( 'openai_api_key_new' => '  sk-new  ' ) );
 		$this->assertSame( 'sk-new', $output['openai_api_key'] );
 
 		$output = $page->sanitize(
 			array(
-				'openai_api_key'       => '',
+				'openai_api_key_new'   => '',
 				'clear_openai_api_key' => '1',
 			)
 		);
 		$this->assertSame( '', $output['openai_api_key'] );
+	}
+
+	public function test_sanitize_stores_programmatic_values_as_given(): void {
+		$this->store( array( 'openai_api_key' => 'sk-saved' ) );
+		$page = new SettingsPage( new Settings() );
+
+		$output = $page->sanitize( array( 'openai_api_key' => '' ) );
+		$this->assertSame( '', $output['openai_api_key'], 'An explicit empty key clears it.' );
+
+		$output = $page->sanitize( array( 'openai_api_key' => 'sk-code' ) );
+		$this->assertSame( $output, $page->sanitize( $output ), 'Sanitizing twice changes nothing.' );
 	}
 
 	public function test_sanitize_validates_values(): void {

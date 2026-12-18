@@ -8,6 +8,7 @@
 namespace AIAdminAssistant\Admin;
 
 use AIAdminAssistant\Plugin;
+use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -20,9 +21,13 @@ class AdminPage {
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings $settings Settings.
+	 * @param Settings               $settings   Settings.
+	 * @param OpenRouterConnect|null $openrouter OpenRouter connection flow.
 	 */
-	public function __construct( private readonly Settings $settings ) {
+	public function __construct(
+		private readonly Settings $settings,
+		private readonly ?OpenRouterConnect $openrouter = null
+	) {
 	}
 
 	/**
@@ -73,6 +78,15 @@ class AdminPage {
 						}
 						?>
 					</p>
+					<?php if ( null !== $this->openrouter && current_user_can( 'manage_options' ) ) : ?>
+						<p>
+							<a class="button button-primary aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
+								<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
+								<?php esc_html_e( 'Connect with OpenRouter', 'ai-admin-assistant' ); ?>
+							</a>
+							<span class="description"><?php esc_html_e( 'One click, no key to copy.', 'ai-admin-assistant' ); ?></span>
+						</p>
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 

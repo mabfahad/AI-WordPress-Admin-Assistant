@@ -12,6 +12,7 @@ use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\REST\AssistantController;
 use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\SettingsPage;
 use AIAdminAssistant\Tools\ToolRegistry;
 
@@ -57,8 +58,11 @@ class Plugin {
 	public function init(): void {
 		$this->settings = new Settings();
 
-		$settings_page = new SettingsPage( $this->settings );
-		$admin_menu    = new AdminMenu( $this->settings, $settings_page );
+		$openrouter    = new OpenRouterConnect( $this->settings );
+		$settings_page = new SettingsPage( $this->settings, $openrouter );
+		$admin_menu    = new AdminMenu( $this->settings, $settings_page, $openrouter );
+
+		$openrouter->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );

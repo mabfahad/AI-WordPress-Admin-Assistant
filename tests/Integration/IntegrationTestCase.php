@@ -70,7 +70,7 @@ abstract class IntegrationTestCase extends \PHPUnit\Framework\TestCase {
 			return $response;
 		}
 
-		foreach ( array( 'api.openai.com', 'api.anthropic.com', 'generativelanguage.googleapis.com' ) as $host ) {
+		foreach ( array( 'api.openai.com', 'api.anthropic.com', 'generativelanguage.googleapis.com', 'openrouter.ai' ) as $host ) {
 			if ( str_contains( (string) $url, $host ) ) {
 				return new \WP_Error( 'blocked', 'Real AI provider request blocked in tests: ' . $url );
 			}

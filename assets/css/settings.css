@@ -1,0 +1,187 @@
+/* AI Admin Assistant: settings screen. */
+
+.aiaa-providers {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	gap: 16px;
+	margin: 16px 0 24px;
+	max-width: 1200px;
+}
+
+.aiaa-provider {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	border-radius: 8px;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.aiaa-provider.is-active {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1;
+}
+
+.aiaa-provider__header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.aiaa-provider__icon {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 10px;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 700;
+	background: #50575e;
+}
+
+.aiaa-provider--openrouter .aiaa-provider__icon { background: #6467f2; }
+.aiaa-provider--openai .aiaa-provider__icon { background: #10a37f; }
+.aiaa-provider--anthropic .aiaa-provider__icon { background: #c96442; }
+.aiaa-provider--gemini .aiaa-provider__icon { background: #1a73e8; }
+
+.aiaa-provider__title h3 {
+	margin: 0 0 2px;
+	font-size: 15px;
+}
+
+.aiaa-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.aiaa-status::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #a7aaad;
+}
+
+.aiaa-status--on {
+	color: #00703c;
+}
+
+.aiaa-status--on::before {
+	background: #00a32a;
+}
+
+.aiaa-provider__description {
+	margin: 0;
+	color: #50575e;
+}
+
+.aiaa-connect {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 8px;
+}
+
+.aiaa-connect__icon {
+	flex: none;
+}
+
+.aiaa-usage {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 0;
+	color: #50575e;
+}
+
+.aiaa-provider__config summary {
+	cursor: pointer;
+	color: #2271b1;
+}
+
+.aiaa-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 12px 0 0;
+}
+
+.aiaa-field label {
+	font-weight: 600;
+}
+
+.aiaa-field .regular-text {
+	width: 100%;
+}
+
+.aiaa-field label.aiaa-inline {
+	font-weight: 400;
+}
+
+.aiaa-provider__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: auto;
+	padding-top: 12px;
+	border-top: 1px solid #f0f0f1;
+}
+
+.aiaa-provider__use {
+	font-weight: 600;
+}
+
+.aiaa-provider__links a {
+	margin-left: 12px;
+}
+
+.aiaa-tools {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 12px;
+	max-width: 1200px;
+	margin: 12px 0 24px;
+}
+
+.aiaa-tool {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0;
+	padding: 12px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+}
+
+.aiaa-tool--planned {
+	background: #f6f7f7;
+	border-style: dashed;
+}
+
+.aiaa-tool__badge {
+	align-self: flex-start;
+	padding: 1px 8px;
+	border-radius: 10px;
+	font-size: 11px;
+	background: #f0f0ff;
+	color: #3c3fb7;
+}
+
+.aiaa-tool--planned .aiaa-tool__badge {
+	background: #fcf0e3;
+	color: #8a4b00;
+}
+
+.aiaa-tool code {
+	align-self: flex-start;
+}

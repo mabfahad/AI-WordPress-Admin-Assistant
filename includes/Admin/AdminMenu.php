@@ -9,6 +9,7 @@ namespace AIAdminAssistant\Admin;
 
 use AIAdminAssistant\Plugin;
 use AIAdminAssistant\REST\AssistantController;
+use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\Settings;
 use AIAdminAssistant\Settings\SettingsPage;
 
@@ -27,14 +28,23 @@ class AdminMenu {
 	private string $chat_hook = '';
 
 	/**
+	 * Hook suffix of the settings page.
+	 *
+	 * @var string
+	 */
+	private string $settings_hook = '';
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Settings     $settings      Settings.
-	 * @param SettingsPage $settings_page Settings page.
+	 * @param Settings               $settings      Settings.
+	 * @param SettingsPage           $settings_page Settings page.
+	 * @param OpenRouterConnect|null $openrouter    OpenRouter connection flow.
 	 */
 	public function __construct(
 		private readonly Settings $settings,
-		private readonly SettingsPage $settings_page
+		private readonly SettingsPage $settings_page,
+		private readonly ?OpenRouterConnect $openrouter = null
 	) {
 	}
 
@@ -63,7 +73,7 @@ class AdminMenu {
 			array( $this, 'render' )
 		);
 
-		add_submenu_page(
+		$this->settings_hook = (string) add_submenu_page(
 			Plugin::MENU_SLUG,
 			__( 'AI Assistant Settings', 'ai-admin-assistant' ),
 			__( 'Settings', 'ai-admin-assistant' ),
@@ -79,17 +89,28 @@ class AdminMenu {
 	 * @return void
 	 */
 	public function render(): void {
-		( new AdminPage( $this->settings ) )->render();
+		( new AdminPage( $this->settings, $this->openrouter ) )->render();
 	}
 
 	/**
-	 * Enqueue the chat assets on the chat page only.
+	 * Enqueue the plugin's assets on its own pages only.
 	 *
 	 * @param string $hook_suffix Current admin page.
 	 *
 	 * @return void
 	 */
 	public function enqueue_assets( string $hook_suffix ): void {
+		if ( '' !== $this->settings_hook && $hook_suffix === $this->settings_hook ) {
+			wp_enqueue_style(
+				'ai-admin-assistant-settings',
+				AI_ADMIN_ASSISTANT_URL . 'assets/css/settings.css',
+				array(),
+				AI_ADMIN_ASSISTANT_VERSION
+			);
+
+			return;
+		}
+
 		if ( '' === $this->chat_hook || $hook_suffix !== $this->chat_hook ) {
 			return;
 		}

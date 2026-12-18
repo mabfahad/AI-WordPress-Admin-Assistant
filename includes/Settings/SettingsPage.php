@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Registers and renders the settings screen.
  *
  * Saved API keys are never printed back into the page: the field stays
- * empty, an empty submission keeps the stored key, and a checkbox removes it.
+ * empty, submitting it empty keeps the stored key, and a checkbox removes it.
  */
 class SettingsPage {
 
@@ -22,9 +22,13 @@ class SettingsPage {
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings $settings Settings.
+	 * @param Settings               $settings   Settings.
+	 * @param OpenRouterConnect|null $openrouter OpenRouter connection flow.
 	 */
-	public function __construct( private readonly Settings $settings ) {
+	public function __construct(
+		private readonly Settings $settings,
+		private readonly ?OpenRouterConnect $openrouter = null
+	) {
 	}
 
 	/**
@@ -63,12 +67,18 @@ class SettingsPage {
 		foreach ( array_keys( $this->settings->get_providers() ) as $id ) {
 			$key_field   = $id . '_api_key';
 			$model_field = $id . '_model';
-			$submitted   = isset( $input[ $key_field ] ) ? trim( sanitize_text_field( (string) $input[ $key_field ] ) ) : '';
+			$typed       = isset( $input[ $key_field . '_new' ] ) ? trim( sanitize_text_field( (string) $input[ $key_field . '_new' ] ) ) : '';
 
+			// The form sends a new key as "{id}_api_key_new" and never the saved one,
+			// so "no new key" means "keep". Code that writes the option sends
+			// "{id}_api_key" itself, which is stored as given (an empty string clears).
+			// This keeps the sanitizer idempotent when WordPress runs it twice.
 			if ( ! empty( $input[ 'clear_' . $key_field ] ) ) {
 				$output[ $key_field ] = '';
-			} elseif ( '' !== $submitted ) {
-				$output[ $key_field ] = $submitted;
+			} elseif ( '' !== $typed ) {
+				$output[ $key_field ] = $typed;
+			} elseif ( array_key_exists( $key_field, $input ) ) {
+				$output[ $key_field ] = trim( sanitize_text_field( (string) $input[ $key_field ] ) );
 			} else {
 				$output[ $key_field ] = (string) $current[ $key_field ];
 			}
@@ -76,7 +86,7 @@ class SettingsPage {
 			$model                  = isset( $input[ $model_field ] ) ? sanitize_text_field( (string) $input[ $model_field ] ) : '';
 			$model                  = preg_replace( '/[^A-Za-z0-9._:\/-]/', '', $model );
 			$output[ $model_field ] = '' !== $model ? $model : Settings::defaults()[ $model_field ];
-		}
+		}//end foreach
 
 		$temperature           = isset( $input['temperature'] ) ? trim( (string) $input['temperature'] ) : '';
 		$output['temperature'] = ( '' === $temperature || ! is_numeric( $temperature ) )
@@ -97,14 +107,15 @@ class SettingsPage {
 		}
 
 		$settings = $this->settings->all();
-		$name     = Settings::OPTION_NAME;
+		$active   = $this->settings->get_provider();
 		?>
-		<div class="wrap">
+		<div class="wrap ai-admin-assistant-settings">
 			<h1><?php esc_html_e( 'AI Assistant Settings', 'ai-admin-assistant' ); ?></h1>
 
 			<?php
 			// Only screens under Settings show the "Settings saved" notice automatically.
 			settings_errors();
+			$this->render_connect_result();
 			?>
 
 			<p>
@@ -114,26 +125,19 @@ class SettingsPage {
 			<form method="post" action="options.php">
 				<?php settings_fields( self::GROUP ); ?>
 
-				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row">
-							<label for="ai-admin-assistant-provider"><?php esc_html_e( 'AI provider', 'ai-admin-assistant' ); ?></label>
-						</th>
-						<td>
-							<select id="ai-admin-assistant-provider" name="<?php echo esc_attr( $name ); ?>[provider]">
-								<?php foreach ( $this->settings->get_providers() as $value => $label ) : ?>
-									<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['provider'], $value ); ?>>
-										<?php echo esc_html( $label ); ?>
-									</option>
-								<?php endforeach; ?>
-							</select>
-						</td>
-					</tr>
+				<h2><?php esc_html_e( 'AI providers', 'ai-admin-assistant' ); ?></h2>
+				<p class="description">
+					<?php esc_html_e( 'Connect a provider, then choose which one the assistant uses. OpenRouter connects with one click and gives access to models from many vendors.', 'ai-admin-assistant' ); ?>
+				</p>
 
-					<?php foreach ( $this->settings->get_providers() as $id => $label ) : ?>
-						<?php $this->render_provider_rows( $id, $label, $settings ); ?>
+				<div class="aiaa-providers" role="radiogroup" aria-label="<?php esc_attr_e( 'Active provider', 'ai-admin-assistant' ); ?>">
+					<?php foreach ( $this->sorted_providers() as $id => $label ) : ?>
+						<?php $this->render_provider_card( $id, $label, $settings, $id === $active ); ?>
 					<?php endforeach; ?>
+				</div>
 
+				<h2><?php esc_html_e( 'Response options', 'ai-admin-assistant' ); ?></h2>
+				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row">
 							<label for="ai-admin-assistant-temperature"><?php esc_html_e( 'Temperature', 'ai-admin-assistant' ); ?></label>
@@ -146,7 +150,7 @@ class SettingsPage {
 								max="2"
 								step="0.1"
 								class="small-text"
-								name="<?php echo esc_attr( $name ); ?>[temperature]"
+								name="<?php echo esc_attr( Settings::OPTION_NAME ); ?>[temperature]"
 								value="<?php echo esc_attr( $settings['temperature'] ); ?>"
 							/>
 							<p class="description">
@@ -158,12 +162,239 @@ class SettingsPage {
 
 				<?php submit_button(); ?>
 			</form>
+
+			<?php $this->render_more_tools(); ?>
 		</div>
 		<?php
 	}
 
 	/**
-	 * Render the API key and model rows for one provider.
+	 * Providers in display order: OpenRouter first, as the one-click option.
+	 *
+	 * @return array<string, string>
+	 */
+	private function sorted_providers(): array {
+		$providers = $this->settings->get_providers();
+
+		if ( isset( $providers['openrouter'] ) ) {
+			$providers = array( 'openrouter' => $providers['openrouter'] ) + $providers;
+		}
+
+		return $providers;
+	}
+
+	/**
+	 * Static details shown on each provider card.
+	 *
+	 * @param string $id Provider ID.
+	 *
+	 * @return array{icon: string, description: string, key_url: string, terms: string, privacy: string}
+	 */
+	private function provider_details( string $id ): array {
+		$details = array(
+			'openrouter' => array(
+				'icon'        => 'OR',
+				'description' => __( 'One connection to hundreds of models from OpenAI, Anthropic, Google, Meta, Mistral, DeepSeek and more. Billed to your OpenRouter credits.', 'ai-admin-assistant' ),
+				'key_url'     => 'https://openrouter.ai/settings/keys',
+				'terms'       => 'https://openrouter.ai/terms',
+				'privacy'     => 'https://openrouter.ai/privacy',
+			),
+			'openai'     => array(
+				'icon'        => 'AI',
+				'description' => __( 'GPT models through the OpenAI Responses API.', 'ai-admin-assistant' ),
+				'key_url'     => 'https://platform.openai.com/api-keys',
+				'terms'       => 'https://openai.com/policies/terms-of-use/',
+				'privacy'     => 'https://openai.com/policies/privacy-policy/',
+			),
+			'anthropic'  => array(
+				'icon'        => 'C',
+				'description' => __( 'Claude models through the Anthropic Messages API.', 'ai-admin-assistant' ),
+				'key_url'     => 'https://console.anthropic.com/settings/keys',
+				'terms'       => 'https://www.anthropic.com/legal/commercial-terms',
+				'privacy'     => 'https://www.anthropic.com/legal/privacy',
+			),
+			'gemini'     => array(
+				'icon'        => 'G',
+				'description' => __( 'Gemini models through the Gemini Interactions API.', 'ai-admin-assistant' ),
+				'key_url'     => 'https://aistudio.google.com/apikey',
+				'terms'       => 'https://ai.google.dev/gemini-api/terms',
+				'privacy'     => 'https://policies.google.com/privacy',
+			),
+		);
+
+		return $details[ $id ] ?? array(
+			'icon'        => strtoupper( substr( $id, 0, 1 ) ),
+			'description' => '',
+			'key_url'     => '',
+			'terms'       => '',
+			'privacy'     => '',
+		);
+	}
+
+	/**
+	 * Render one provider card.
+	 *
+	 * @param string $id       Provider ID.
+	 * @param string $label    Provider label.
+	 * @param array  $settings Current settings.
+	 * @param bool   $active   Whether this provider is selected.
+	 *
+	 * @return void
+	 */
+	private function render_provider_card( string $id, string $label, array $settings, bool $active ): void {
+		$details     = $this->provider_details( $id );
+		$constant    = $this->settings->is_api_key_constant( $id );
+		$connected   = '' !== $this->settings->get_api_key( $id );
+		$is_oauth    = 'openrouter' === $id && null !== $this->openrouter;
+		$radio_id    = 'ai-admin-assistant-provider-' . $id;
+		$classes     = 'aiaa-provider aiaa-provider--' . $id . ( $active ? ' is-active' : '' ) . ( $connected ? ' is-connected' : '' );
+		$status_text = $connected
+			? ( $constant ? __( 'Key in wp-config.php', 'ai-admin-assistant' ) : ( $is_oauth ? __( 'Connected', 'ai-admin-assistant' ) : __( 'Key saved', 'ai-admin-assistant' ) ) )
+			: __( 'Not connected', 'ai-admin-assistant' );
+		?>
+		<div class="<?php echo esc_attr( $classes ); ?>">
+			<div class="aiaa-provider__header">
+				<span class="aiaa-provider__icon" aria-hidden="true"><?php echo esc_html( $details['icon'] ); ?></span>
+				<div class="aiaa-provider__title">
+					<h3><?php echo esc_html( $label ); ?></h3>
+					<span class="aiaa-status <?php echo esc_attr( $connected ? 'aiaa-status--on' : 'aiaa-status--off' ); ?>">
+						<?php echo esc_html( $status_text ); ?>
+					</span>
+				</div>
+			</div>
+
+			<?php if ( '' !== $details['description'] ) : ?>
+				<p class="aiaa-provider__description"><?php echo esc_html( $details['description'] ); ?></p>
+			<?php endif; ?>
+
+			<?php if ( $is_oauth ) : ?>
+				<?php $this->render_openrouter_connection( $connected && ! $constant ); ?>
+			<?php endif; ?>
+
+			<details class="aiaa-provider__config" <?php echo ( $active && ! $connected && ! $is_oauth ) ? 'open' : ''; ?>>
+				<summary>
+					<?php
+					echo esc_html(
+						$is_oauth
+							? __( 'API key and model', 'ai-admin-assistant' )
+							: __( 'Configure API key and model', 'ai-admin-assistant' )
+					);
+					?>
+				</summary>
+				<?php $this->render_key_field( $id, $label, $settings ); ?>
+				<?php $this->render_model_field( $id, $label, $settings ); ?>
+			</details>
+
+			<div class="aiaa-provider__footer">
+				<label class="aiaa-provider__use" for="<?php echo esc_attr( $radio_id ); ?>">
+					<input
+						type="radio"
+						id="<?php echo esc_attr( $radio_id ); ?>"
+						name="<?php echo esc_attr( Settings::OPTION_NAME ); ?>[provider]"
+						value="<?php echo esc_attr( $id ); ?>"
+						<?php checked( $active ); ?>
+					/>
+					<?php esc_html_e( 'Use for the assistant', 'ai-admin-assistant' ); ?>
+				</label>
+				<span class="aiaa-provider__links">
+					<?php if ( '' !== $details['terms'] ) : ?>
+						<a href="<?php echo esc_url( $details['terms'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Terms', 'ai-admin-assistant' ); ?></a>
+					<?php endif; ?>
+					<?php if ( '' !== $details['privacy'] ) : ?>
+						<a href="<?php echo esc_url( $details['privacy'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Privacy', 'ai-admin-assistant' ); ?></a>
+					<?php endif; ?>
+				</span>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the Connect / Disconnect controls of the OpenRouter card.
+	 *
+	 * @param bool $connected Whether a stored (not wp-config.php) key exists.
+	 *
+	 * @return void
+	 */
+	private function render_openrouter_connection( bool $connected ): void {
+		if ( null === $this->openrouter ) {
+			return;
+		}
+
+		if ( ! $connected ) {
+			?>
+			<p>
+				<a class="button button-primary button-hero aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
+					<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
+					<?php esc_html_e( 'Connect with OpenRouter', 'ai-admin-assistant' ); ?>
+				</a>
+			</p>
+			<p class="description">
+				<?php esc_html_e( 'You sign in at OpenRouter, click Authorize, and come back here connected. No key to copy. Unsaved changes on this page are lost.', 'ai-admin-assistant' ); ?>
+			</p>
+			<?php
+			return;
+		}
+
+		$info = $this->openrouter->key_info();
+		?>
+		<div class="aiaa-connected">
+			<?php if ( is_array( $info ) ) : ?>
+				<ul class="aiaa-usage">
+					<?php if ( ! empty( $info['label'] ) ) : ?>
+						<li><?php echo esc_html( sprintf( /* translators: %s: key label. */ __( 'Key: %s', 'ai-admin-assistant' ), $info['label'] ) ); ?></li>
+					<?php endif; ?>
+					<?php if ( isset( $info['usage'] ) && is_numeric( $info['usage'] ) ) : ?>
+						<li><?php echo esc_html( sprintf( /* translators: %s: amount in US dollars. */ __( 'Used: $%s', 'ai-admin-assistant' ), number_format_i18n( (float) $info['usage'], 2 ) ) ); ?></li>
+					<?php endif; ?>
+					<li>
+						<?php
+						echo esc_html(
+							isset( $info['limit_remaining'] ) && is_numeric( $info['limit_remaining'] )
+								/* translators: %s: amount in US dollars. */
+								? sprintf( __( 'Limit remaining: $%s', 'ai-admin-assistant' ), number_format_i18n( (float) $info['limit_remaining'], 2 ) )
+								: __( 'No spending limit on this key', 'ai-admin-assistant' )
+						);
+						?>
+					</li>
+				</ul>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'Usage could not be loaded right now.', 'ai-admin-assistant' ); ?></p>
+			<?php endif; ?>
+			<p>
+				<a class="button" href="<?php echo esc_url( $this->openrouter->disconnect_url() ); ?>"><?php esc_html_e( 'Disconnect', 'ai-admin-assistant' ); ?></a>
+				<a class="button-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Manage keys at OpenRouter', 'ai-admin-assistant' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Show the result of a Connect / Disconnect round trip.
+	 *
+	 * @return void
+	 */
+	private function render_connect_result(): void {
+		// Display only: the value is matched against a fixed list of messages.
+		$result   = isset( $_GET[ OpenRouterConnect::RESULT_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ OpenRouterConnect::RESULT_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$messages = OpenRouterConnect::result_messages();
+
+		if ( ! isset( $messages[ $result ] ) ) {
+			return;
+		}
+
+		[ $type, $message ] = $messages[ $result ];
+		wp_admin_notice(
+			$message,
+			array(
+				'type'        => $type,
+				'dismissible' => true,
+			)
+		);
+	}
+
+	/**
+	 * Render the API key field of a provider.
 	 *
 	 * @param string $id       Provider ID.
 	 * @param string $label    Provider label.
@@ -171,89 +402,153 @@ class SettingsPage {
 	 *
 	 * @return void
 	 */
-	private function render_provider_rows( string $id, string $label, array $settings ): void {
-		$name        = Settings::OPTION_NAME;
-		$key_field   = $id . '_api_key';
-		$model_field = $id . '_model';
-		$has_key     = '' !== (string) $settings[ $key_field ];
+	private function render_key_field( string $id, string $label, array $settings ): void {
+		$key_field = $id . '_api_key';
+		$field_id  = 'ai-admin-assistant-' . $key_field;
+		$has_key   = '' !== (string) $settings[ $key_field ];
+		$details   = $this->provider_details( $id );
 		?>
-		<tr>
-			<th scope="row">
-				<label for="ai-admin-assistant-<?php echo esc_attr( $key_field ); ?>">
-					<?php
-					/* translators: %s: provider name. */
-					echo esc_html( sprintf( __( '%s API key', 'ai-admin-assistant' ), $label ) );
-					?>
-				</label>
-			</th>
-			<td>
-				<?php if ( $this->settings->is_api_key_constant( $id ) ) : ?>
-					<p>
-						<?php
-						printf(
-							/* translators: %s: PHP constant name. */
-							esc_html__( 'Set in wp-config.php with %s.', 'ai-admin-assistant' ),
-							'<code>' . esc_html( Settings::api_key_constant( $id ) ) . '</code>'
-						);
-						?>
-					</p>
-				<?php else : ?>
-					<input
-						id="ai-admin-assistant-<?php echo esc_attr( $key_field ); ?>"
-						type="password"
-						class="regular-text"
-						name="<?php echo esc_attr( $name . '[' . $key_field . ']' ); ?>"
-						value=""
-						autocomplete="new-password"
-						spellcheck="false"
-						placeholder="<?php echo esc_attr( $has_key ? __( 'Saved. Leave empty to keep it.', 'ai-admin-assistant' ) : '' ); ?>"
-					/>
-					<?php if ( $has_key ) : ?>
-						<label>
-							<input type="checkbox" name="<?php echo esc_attr( $name . '[clear_' . $key_field . ']' ); ?>" value="1" />
-							<?php esc_html_e( 'Remove saved key', 'ai-admin-assistant' ); ?>
-						</label>
-					<?php endif; ?>
-					<p class="description">
-						<?php
-						printf(
-							/* translators: %s: PHP constant name. */
-							esc_html__( 'You can also define %s in wp-config.php to keep the key out of the database.', 'ai-admin-assistant' ),
-							'<code>' . esc_html( Settings::api_key_constant( $id ) ) . '</code>'
-						);
-						?>
-					</p>
-				<?php endif; ?>
-			</td>
-		</tr>
-		<tr>
-			<th scope="row">
-				<label for="ai-admin-assistant-<?php echo esc_attr( $model_field ); ?>">
-					<?php
-					/* translators: %s: provider name. */
-					echo esc_html( sprintf( __( '%s model', 'ai-admin-assistant' ), $label ) );
-					?>
-				</label>
-			</th>
-			<td>
-				<input
-					id="ai-admin-assistant-<?php echo esc_attr( $model_field ); ?>"
-					type="text"
-					class="regular-text"
-					name="<?php echo esc_attr( $name . '[' . $model_field . ']' ); ?>"
-					value="<?php echo esc_attr( $settings[ $model_field ] ); ?>"
-				/>
-				<p class="description">
+		<p class="aiaa-field">
+			<label for="<?php echo esc_attr( $field_id ); ?>">
+				<?php
+				/* translators: %s: provider name. */
+				echo esc_html( sprintf( __( '%s API key', 'ai-admin-assistant' ), $label ) );
+				?>
+			</label>
+			<?php if ( $this->settings->is_api_key_constant( $id ) ) : ?>
+				<span class="description">
 					<?php
 					printf(
-						/* translators: %s: default model ID. */
-						esc_html__( 'Default: %s', 'ai-admin-assistant' ),
-						'<code>' . esc_html( Settings::defaults()[ $model_field ] ) . '</code>'
+						/* translators: %s: PHP constant name. */
+						esc_html__( 'Set in wp-config.php with %s.', 'ai-admin-assistant' ),
+						'<code>' . esc_html( Settings::api_key_constant( $id ) ) . '</code>'
 					);
 					?>
-				</p>
-			</td>
-		</tr>
+				</span>
+			<?php else : ?>
+				<input
+					id="<?php echo esc_attr( $field_id ); ?>"
+					type="password"
+					class="regular-text"
+					name="<?php echo esc_attr( Settings::OPTION_NAME . '[' . $key_field . '_new]' ); ?>"
+					value=""
+					autocomplete="new-password"
+					spellcheck="false"
+					placeholder="<?php echo esc_attr( $has_key ? __( 'Saved. Leave empty to keep it.', 'ai-admin-assistant' ) : '' ); ?>"
+				/>
+				<?php if ( $has_key ) : ?>
+					<label class="aiaa-inline">
+						<input type="checkbox" name="<?php echo esc_attr( Settings::OPTION_NAME . '[clear_' . $key_field . ']' ); ?>" value="1" />
+						<?php esc_html_e( 'Remove saved key', 'ai-admin-assistant' ); ?>
+					</label>
+				<?php endif; ?>
+				<span class="description">
+					<?php if ( '' !== $details['key_url'] ) : ?>
+						<a href="<?php echo esc_url( $details['key_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Get a key', 'ai-admin-assistant' ); ?></a>.
+					<?php endif; ?>
+					<?php
+					printf(
+						/* translators: %s: PHP constant name. */
+						esc_html__( 'Or define %s in wp-config.php to keep it out of the database.', 'ai-admin-assistant' ),
+						'<code>' . esc_html( Settings::api_key_constant( $id ) ) . '</code>'
+					);
+					?>
+				</span>
+			<?php endif; ?>
+		</p>
+		<?php
+	}
+
+	/**
+	 * Render the model field of a provider.
+	 *
+	 * @param string $id       Provider ID.
+	 * @param string $label    Provider label.
+	 * @param array  $settings Current settings.
+	 *
+	 * @return void
+	 */
+	private function render_model_field( string $id, string $label, array $settings ): void {
+		$model_field = $id . '_model';
+		$field_id    = 'ai-admin-assistant-' . $model_field;
+		?>
+		<p class="aiaa-field">
+			<label for="<?php echo esc_attr( $field_id ); ?>">
+				<?php
+				/* translators: %s: provider name. */
+				echo esc_html( sprintf( __( '%s model', 'ai-admin-assistant' ), $label ) );
+				?>
+			</label>
+			<input
+				id="<?php echo esc_attr( $field_id ); ?>"
+				type="text"
+				class="regular-text"
+				name="<?php echo esc_attr( Settings::OPTION_NAME . '[' . $model_field . ']' ); ?>"
+				value="<?php echo esc_attr( $settings[ $model_field ] ); ?>"
+			/>
+			<span class="description">
+				<?php
+				printf(
+					/* translators: %s: default model ID. */
+					esc_html__( 'Default: %s', 'ai-admin-assistant' ),
+					'<code>' . esc_html( Settings::defaults()[ $model_field ] ) . '</code>'
+				);
+				if ( 'openrouter' === $id ) {
+					echo ' ';
+					printf(
+						/* translators: %s: link to the OpenRouter model list. */
+						esc_html__( 'Pick any model that supports tools from the %s.', 'ai-admin-assistant' ),
+						'<a href="https://openrouter.ai/models?supported_parameters=tools" target="_blank" rel="noopener noreferrer">' . esc_html__( 'OpenRouter model list', 'ai-admin-assistant' ) . '</a>'
+					);
+				}
+				?>
+			</span>
+		</p>
+		<?php
+	}
+
+	/**
+	 * List other AI tools: models reachable through OpenRouter and planned integrations.
+	 *
+	 * @return void
+	 */
+	private function render_more_tools(): void {
+		$via_openrouter = array(
+			array( 'Meta Llama', 'meta-llama/', __( 'Open-weight Llama models.', 'ai-admin-assistant' ) ),
+			array( 'Mistral', 'mistralai/', __( 'Mistral and Codestral models from Europe.', 'ai-admin-assistant' ) ),
+			array( 'DeepSeek', 'deepseek/', __( 'Low-cost reasoning and chat models.', 'ai-admin-assistant' ) ),
+			array( 'xAI Grok', 'x-ai/', __( 'Grok models from xAI.', 'ai-admin-assistant' ) ),
+			array( 'Qwen', 'qwen/', __( 'Alibaba Qwen models with strong tool calling.', 'ai-admin-assistant' ) ),
+			array( 'Cohere', 'cohere/', __( 'Command models tuned for enterprise and retrieval.', 'ai-admin-assistant' ) ),
+		);
+
+		$planned = array(
+			array( __( 'Local models (Ollama, LM Studio)', 'ai-admin-assistant' ), __( 'Run an open model on your own server. No API key, and data stays on your infrastructure.', 'ai-admin-assistant' ) ),
+			array( __( 'WordPress AI Client', 'ai-admin-assistant' ), __( 'Use the AI connection configured in WordPress 7.0+ core, shared by every plugin.', 'ai-admin-assistant' ) ),
+			array( __( 'Azure OpenAI and Amazon Bedrock', 'ai-admin-assistant' ), __( 'Enterprise deployments in your own cloud account and region.', 'ai-admin-assistant' ) ),
+		);
+		?>
+		<h2><?php esc_html_e( 'More AI tools', 'ai-admin-assistant' ); ?></h2>
+		<p class="description">
+			<?php esc_html_e( 'These model families work today through OpenRouter: connect it above, then enter a model ID such as the prefix shown.', 'ai-admin-assistant' ); ?>
+		</p>
+		<ul class="aiaa-tools">
+			<?php foreach ( $via_openrouter as [ $name, $prefix, $description ] ) : ?>
+				<li class="aiaa-tool">
+					<strong><?php echo esc_html( $name ); ?></strong>
+					<span class="aiaa-tool__badge"><?php esc_html_e( 'Via OpenRouter', 'ai-admin-assistant' ); ?></span>
+					<span><?php echo esc_html( $description ); ?></span>
+					<code><?php echo esc_html( $prefix . '…' ); ?></code>
+				</li>
+			<?php endforeach; ?>
+			<?php foreach ( $planned as [ $name, $description ] ) : ?>
+				<li class="aiaa-tool aiaa-tool--planned">
+					<strong><?php echo esc_html( $name ); ?></strong>
+					<span class="aiaa-tool__badge"><?php esc_html_e( 'Planned', 'ai-admin-assistant' ); ?></span>
+					<span><?php echo esc_html( $description ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
 		<?php
 	}
 }

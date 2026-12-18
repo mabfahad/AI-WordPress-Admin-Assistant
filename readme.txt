@@ -1,6 +1,6 @@
 === AI Admin Assistant ===
 Contributors: mabfahad
-Tags: ai, assistant, chatgpt, claude, gemini
+Tags: ai, assistant, chatgpt, claude, openrouter
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
@@ -24,7 +24,9 @@ Examples:
 
 **Providers**
 
-Choose OpenAI, Anthropic (Claude) or Google Gemini and bring your own API key. The model is configurable for each provider.
+Click **Connect with OpenRouter** to connect in one step: you sign in at OpenRouter, click Authorize and come back connected, with no key to copy. OpenRouter gives access to models from OpenAI, Anthropic, Google, Meta, Mistral, DeepSeek and others.
+
+You can also use OpenAI, Anthropic (Claude) or Google Gemini directly with your own API key. The model is configurable for each provider.
 
 **Read-only and permission-aware**
 
@@ -58,12 +60,13 @@ When a user sends a message, the plugin sends that message, the earlier messages
 
 * **OpenAI** (when OpenAI is selected): requests go to `https://api.openai.com/v1/responses`. [Terms of use](https://openai.com/policies/terms-of-use/), [Privacy policy](https://openai.com/policies/privacy-policy/).
 * **Anthropic** (when Anthropic is selected): requests go to `https://api.anthropic.com/v1/messages`. [Commercial terms](https://www.anthropic.com/legal/commercial-terms), [Privacy policy](https://www.anthropic.com/legal/privacy).
+* **OpenRouter** (when an administrator clicks Connect with OpenRouter, or OpenRouter is selected): Connect sends the administrator's browser to `https://openrouter.ai/auth`, and the plugin exchanges the returned one-time code for an API key at `https://openrouter.ai/api/v1/auth/keys`. Chat requests go to `https://openrouter.ai/api/v1/chat/completions` with the site's home URL and the plugin name as app attribution, and OpenRouter forwards them to the model's provider. The settings page reads the key's usage and limit from `https://openrouter.ai/api/v1/key`. [Terms of service](https://openrouter.ai/terms), [Privacy policy](https://openrouter.ai/privacy).
 * **Google Gemini** (when Google Gemini is selected): requests go to `https://generativelanguage.googleapis.com/v1beta/interactions`. Interactions are stored by Google so tool results can continue them. [Gemini API terms](https://ai.google.dev/gemini-api/terms), [Privacy policy](https://policies.google.com/privacy).
 
 == Installation ==
 
 1. Upload the plugin to `/wp-content/plugins/` or install it from the Plugins screen, then activate it.
-2. Go to **AI Assistant → Settings**, choose a provider and enter its API key.
+2. Go to **AI Assistant → Settings** and click **Connect with OpenRouter**, or choose another provider and enter its API key.
 3. Open **AI Assistant** and start asking.
 
 To keep API keys out of the database, define them in `wp-config.php` instead:
@@ -71,6 +74,7 @@ To keep API keys out of the database, define them in `wp-config.php` instead:
 `define( 'AI_ADMIN_ASSISTANT_OPENAI_API_KEY', '...' );`
 `define( 'AI_ADMIN_ASSISTANT_ANTHROPIC_API_KEY', '...' );`
 `define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', '...' );`
+`define( 'AI_ADMIN_ASSISTANT_OPENROUTER_API_KEY', '...' );`
 
 == Frequently Asked Questions ==
 
@@ -93,7 +97,9 @@ The defaults are current general-purpose models. You can enter any model ID your
 == Changelog ==
 
 = 1.0.0 =
-* Tool calling for OpenAI (Responses API), Anthropic and Google Gemini.
+* Connect with OpenRouter: one-click OAuth (PKCE) connection, usage on the settings page, Disconnect.
+* Settings page with a card for each provider and a list of more AI tools.
+* Tool calling for OpenRouter, OpenAI (Responses API), Anthropic and Google Gemini.
 * Conversation history and Markdown replies.
 * Permission-aware tools for site info, content, plugins, themes, updates, users, comments and WooCommerce.
 * API keys are no longer printed in the settings page and can be set in wp-config.php.
