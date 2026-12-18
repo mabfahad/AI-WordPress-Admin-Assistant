@@ -1,14 +1,47 @@
 {
-    "name": "mabfahad/ai-wordpress-admin-assistant",
-    "description": "An AI-powered WordPress admin assistant with tool calling and WordPress/WooCommerce integrations.",
-    "type": "wordpress-plugin",
-    "license": "GPL-2.0-or-later",
-    "require": {
-        "php": ">=8.1"
-    },
-    "autoload": {
-        "psr-4": {
-            "AIWordPressAssistant\\": "includes/"
-        }
-    }
+	"name": "mabfahad/ai-wordpress-admin-assistant",
+	"description": "An AI-powered WordPress admin assistant with tool calling and WordPress/WooCommerce integrations.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": ">=8.1"
+	},
+	"require-dev": {
+		"phpcompatibility/phpcompatibility-wp": "^2.1",
+		"phpunit/phpunit": "^10.5",
+		"wp-coding-standards/wpcs": "^3.1"
+	},
+	"autoload": {
+		"psr-4": {
+			"AIWordPressAssistant\\": "includes/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"AIWordPressAssistant\\Tests\\": "tests/"
+		}
+	},
+	"config": {
+		"sort-packages": true,
+		"platform": {
+			"php": "8.1.99"
+		},
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
+		}
+	},
+	"scripts": {
+		"lint": "phpcs",
+		"lint:fix": "phpcbf",
+		"test": "phpunit --testsuite unit",
+		"test:integration": [
+			"@putenv AI_WP_ASSISTANT_INTEGRATION=1",
+			"phpunit --testsuite integration"
+		]
+	},
+	"scripts-descriptions": {
+		"lint": "Check code against WordPress Coding Standards.",
+		"test": "Run unit tests (no WordPress needed).",
+		"test:integration": "Run integration tests against a local WordPress site."
+	}
 }

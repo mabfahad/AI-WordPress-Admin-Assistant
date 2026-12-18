@@ -1,0 +1,13 @@
+/.git
+/.github
+/tests
+/node_modules
+.distignore
+.gitignore
+.phpunit.cache
+.phpunit.result.cache
+composer.json
+composer.lock
+phpcs.xml.dist
+phpunit.xml.dist
+README.md
