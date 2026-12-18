@@ -1,116 +1,272 @@
 <?php
+/**
+ * Anthropic (Claude) provider.
+ *
+ * @package AIWordPressAssistant
+ */
 
 namespace AIWordPressAssistant\AI;
 
 defined( 'ABSPATH' ) || exit;
 
-class AnthropicProvider implements AIProviderInterface {
+/**
+ * Talks to the Anthropic Messages API.
+ *
+ * The API is stateless: the continuation state holds the whole conversation,
+ * including the assistant's content blocks exactly as returned (thinking
+ * blocks must be sent back unchanged).
+ */
+class AnthropicProvider extends AbstractProvider {
 
-    private const API_URL = 'https://api.anthropic.com/v1/messages';
+	public const DEFAULT_MODEL = 'claude-opus-5-5';
 
-    public function __construct(
-        private readonly string $api_key
-    ) {
-    }
+	private const API_URL     = 'https://api.anthropic.com/v1/messages';
+	private const API_VERSION = '2026-10-21';
+	private const MAX_TOKENS  = 16000;
 
-    public function get_id(): string {
-        return 'anthropic';
-    }
+	/**
+	 * Beta that re-runs a declined request on a fallback model.
+	 */
+	private const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
-    public function get_name(): string {
-        return 'Anthropic';
-    }
+	/**
+	 * Model ID prefixes that accept server-side fallbacks.
+	 */
+	private const FALLBACK_MODELS = array( 'claude-fable-5', 'claude-mythos-5', 'claude-opus-5', 'claude-sonnet-5-5' );
 
-    public function chat(
-        array $messages,
-        array $options = []
-    ): AIResponse {
+	/**
+	 * Get provider identifier.
+	 *
+	 * @return string
+	 */
+	public function get_id(): string {
+		return 'anthropic';
+	}
 
-        if ( empty( $this->api_key ) ) {
-            throw new \RuntimeException(
-                'Anthropic API key is not configured.'
-            );
-        }
+	/**
+	 * Get provider name.
+	 *
+	 * @return string
+	 */
+	public function get_name(): string {
+		return 'Anthropic';
+	}
 
-        $model = $options['model']
-            ?? 'claude-sonnet-4-20250514';
+	/**
+	 * Send a conversation.
+	 *
+	 * @param array $messages Conversation messages.
+	 * @param array $options  Provider options.
+	 *
+	 * @return AIResponse
+	 */
+	public function chat( array $messages, array $options = array() ): AIResponse {
+		$this->require_api_key();
 
-        $system = '';
+		$system       = '';
+		$conversation = array();
 
-        $conversation = [];
+		foreach ( $messages as $message ) {
+			$role = $message['role'] ?? '';
 
-        foreach ( $messages as $message ) {
-            if ( 'system' === $message['role'] ) {
-                $system = $message['content'];
-                continue;
-            }
+			if ( 'system' === $role ) {
+				$system .= ( '' === $system ? '' : "\n\n" ) . (string) $message['content'];
+				continue;
+			}
 
-            $conversation[] = [
-                'role'    => $message['role'],
-                'content' => $message['content'],
-            ];
-        }
+			if ( in_array( $role, array( 'user', 'assistant' ), true ) ) {
+				$conversation[] = array(
+					'role'    => $role,
+					'content' => (string) $message['content'],
+				);
+			}
+		}
 
-        $body = [
-            'model'      => $model,
-            'max_tokens' => 2048,
-            'messages'   => $conversation,
-        ];
+		return $this->send(
+			array(
+				'model'    => $this->model_from( $options, self::DEFAULT_MODEL ),
+				'system'   => $system,
+				'messages' => $conversation,
+			),
+			$options
+		);
+	}
 
-        if ( ! empty( $system ) ) {
-            $body['system'] = $system;
-        }
+	/**
+	 * Send tool results back.
+	 *
+	 * @param AIResponse     $response     Response that requested tools.
+	 * @param AIToolResult[] $tool_results Tool results.
+	 * @param array          $options      Provider options.
+	 *
+	 * @return AIResponse
+	 *
+	 * @throws ProviderException When the state or results are missing.
+	 */
+	public function continue_with_tool_results( AIResponse $response, array $tool_results, array $options = array() ): AIResponse {
+		$this->require_api_key();
 
-        $response = wp_remote_post(
-            self::API_URL,
-            [
-                'timeout' => 60,
-                'headers' => [
-                    'x-api-key'         => $this->api_key,
-                    'anthropic-version' => '2023-06-01',
-                    'Content-Type'      => 'application/json',
-                ],
-                'body' => wp_json_encode( $body ),
-            ]
-        );
+		$state = $response->get_state();
 
-        if ( is_wp_error( $response ) ) {
-            throw new \RuntimeException(
-                $response->get_error_message()
-            );
-        }
+		if ( empty( $state['messages'] ) ) {
+			throw new ProviderException( __( 'The Anthropic conversation state is missing.', 'ai-wordpress-admin-assistant' ) );
+		}
 
-        $status_code = wp_remote_retrieve_response_code( $response );
-        $response_body = wp_remote_retrieve_body( $response );
+		$blocks = array();
 
-        $data = json_decode(
-            $response_body,
-            true
-        );
+		foreach ( $tool_results as $tool_result ) {
+			if ( ! $tool_result instanceof AIToolResult ) {
+				continue;
+			}
 
-        if (
-            $status_code < 200 ||
-            $status_code >= 300
-        ) {
-            throw new \RuntimeException(
-                $data['error']['message']
-                    ?? 'Anthropic API request failed.'
-            );
-        }
+			$block = array(
+				'type'        => 'tool_result',
+				'tool_use_id' => $tool_result->get_call_id(),
+				'content'     => $tool_result->to_json(),
+			);
 
-        $content = $data['content'][0]['text'] ?? null;
+			if ( $tool_result->is_error() ) {
+				$block['is_error'] = true;
+			}
 
-        if ( ! is_string( $content ) ) {
-            throw new \RuntimeException(
-                'Anthropic returned an invalid response.'
-            );
-        }
+			$blocks[] = $block;
+		}
 
-        return new AIResponse(
-            content: $content,
-            provider: 'anthropic',
-            model: $data['model'] ?? $model,
-            rawResponse: $data
-        );
-    }
+		if ( empty( $blocks ) ) {
+			throw new ProviderException( __( 'No tool results were provided.', 'ai-wordpress-admin-assistant' ) );
+		}
+
+		// Every result goes back in a single user message.
+		$state['messages'][] = array(
+			'role'    => 'user',
+			'content' => $blocks,
+		);
+
+		return $this->send( $state, $options );
+	}
+
+	/**
+	 * Send a request built from conversation state.
+	 *
+	 * @param array $state   Array with model, system and messages.
+	 * @param array $options Provider options.
+	 *
+	 * @return AIResponse
+	 *
+	 * @throws ProviderException When the model declines the request.
+	 */
+	private function send( array $state, array $options ): AIResponse {
+		$model = $state['model'];
+
+		$body = array(
+			'model'      => $model,
+			'max_tokens' => isset( $options['max_tokens'] ) ? absint( $options['max_tokens'] ) : self::MAX_TOKENS,
+			'messages'   => $state['messages'],
+		);
+
+		if ( '' !== $state['system'] ) {
+			$body['system'] = $state['system'];
+		}
+
+		$tools = $this->convert_tools( $options['tools'] ?? array() );
+
+		if ( ! empty( $tools ) ) {
+			$body['tools'] = $tools;
+		}
+
+		/*
+		 * API version 2026-10-21 rejects temperature, so the option is not
+		 * sent to Anthropic.
+		 */
+		$headers = array(
+			'x-api-key'         => $this->api_key,
+			'anthropic-version' => self::API_VERSION,
+		);
+
+		if ( $this->supports_fallbacks( $model ) ) {
+			$headers['anthropic-beta'] = self::FALLBACK_BETA;
+			$body['fallbacks']         = 'default';
+		}
+
+		$data = $this->post_json( self::API_URL, $headers, $body );
+
+		if ( 'refusal' === ( $data['stop_reason'] ?? '' ) ) {
+			throw new ProviderException( __( 'The model declined to answer this request.', 'ai-wordpress-admin-assistant' ) );
+		}
+
+		$content    = isset( $data['content'] ) && is_array( $data['content'] ) ? $data['content'] : array();
+		$text       = '';
+		$tool_calls = array();
+
+		foreach ( $content as $block ) {
+			$type = $block['type'] ?? '';
+
+			if ( 'text' === $type && isset( $block['text'] ) ) {
+				$text .= $block['text'];
+			} elseif ( 'tool_use' === $type ) {
+				$tool_calls[] = new AIToolCall(
+					(string) ( $block['id'] ?? '' ),
+					(string) ( $block['name'] ?? '' ),
+					$this->decode_arguments( $block['input'] ?? array() )
+				);
+			}
+		}
+
+		if ( '' === $text && empty( $tool_calls ) ) {
+			throw new ProviderException( __( 'Anthropic returned an empty response.', 'ai-wordpress-admin-assistant' ) );
+		}
+
+		// Keep the assistant turn exactly as returned so it can be replayed.
+		$state['messages'][] = array(
+			'role'    => 'assistant',
+			'content' => $content,
+		);
+
+		return new AIResponse(
+			content: $text,
+			provider: $this->get_id(),
+			model: $data['model'] ?? $model,
+			raw_response: $data,
+			tool_calls: $tool_calls,
+			state: $state
+		);
+	}
+
+	/**
+	 * Convert registry tool definitions to Anthropic's format.
+	 *
+	 * @param array $tools Tool definitions.
+	 *
+	 * @return array
+	 */
+	private function convert_tools( array $tools ): array {
+		$converted = array();
+
+		foreach ( $tools as $tool ) {
+			$converted[] = array(
+				'name'         => $tool['name'],
+				'description'  => $tool['description'],
+				'input_schema' => $tool['parameters'],
+			);
+		}
+
+		return $converted;
+	}
+
+	/**
+	 * Whether the model accepts server-side fallbacks.
+	 *
+	 * @param string $model Model ID.
+	 *
+	 * @return bool
+	 */
+	private function supports_fallbacks( string $model ): bool {
+		foreach ( self::FALLBACK_MODELS as $prefix ) {
+			if ( str_starts_with( $model, $prefix ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
 }
