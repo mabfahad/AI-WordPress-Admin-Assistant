@@ -10,6 +10,7 @@ namespace AIAdminAssistant\Settings;
 use AIAdminAssistant\AI\AnthropicProvider;
 use AIAdminAssistant\AI\GeminiProvider;
 use AIAdminAssistant\AI\OpenAIProvider;
+use AIAdminAssistant\AI\OpenRouterProvider;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -22,6 +23,7 @@ defined( 'ABSPATH' ) || exit;
  *     define( 'AI_ADMIN_ASSISTANT_OPENAI_API_KEY', '...' );
  *     define( 'AI_ADMIN_ASSISTANT_ANTHROPIC_API_KEY', '...' );
  *     define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', '...' );
+ *     define( 'AI_ADMIN_ASSISTANT_OPENROUTER_API_KEY', '...' );
  *
  * A defined constant takes precedence over the stored value.
  */
@@ -39,14 +41,16 @@ class Settings {
 	 */
 	public static function defaults(): array {
 		return array(
-			'provider'          => 'openai',
-			'openai_api_key'    => '',
-			'openai_model'      => OpenAIProvider::DEFAULT_MODEL,
-			'anthropic_api_key' => '',
-			'anthropic_model'   => AnthropicProvider::DEFAULT_MODEL,
-			'gemini_api_key'    => '',
-			'gemini_model'      => GeminiProvider::DEFAULT_MODEL,
-			'temperature'       => '',
+			'provider'           => 'openai',
+			'openai_api_key'     => '',
+			'openai_model'       => OpenAIProvider::DEFAULT_MODEL,
+			'anthropic_api_key'  => '',
+			'anthropic_model'    => AnthropicProvider::DEFAULT_MODEL,
+			'gemini_api_key'     => '',
+			'gemini_model'       => GeminiProvider::DEFAULT_MODEL,
+			'openrouter_api_key' => '',
+			'openrouter_model'   => OpenRouterProvider::DEFAULT_MODEL,
+			'temperature'        => '',
 		);
 	}
 
@@ -91,9 +95,10 @@ class Settings {
 	 */
 	public function get_providers(): array {
 		return array(
-			'openai'    => 'OpenAI',
-			'anthropic' => 'Anthropic (Claude)',
-			'gemini'    => 'Google Gemini',
+			'openai'     => 'OpenAI',
+			'anthropic'  => 'Anthropic (Claude)',
+			'gemini'     => 'Google Gemini',
+			'openrouter' => 'OpenRouter',
 		);
 	}
 

@@ -38,6 +38,7 @@ class AIProviderFactory {
 		$provider = match ( $id ) {
 			'anthropic' => new AnthropicProvider( $api_key ),
 			'gemini'    => new GeminiProvider( $api_key ),
+			'openrouter' => new OpenRouterProvider( $api_key ),
 			default     => new OpenAIProvider( $api_key ),
 		};
 
