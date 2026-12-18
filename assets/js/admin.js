@@ -4,12 +4,12 @@
  * Replies are Markdown. They are rendered by building DOM nodes with
  * textContent, never innerHTML, so model output cannot inject markup.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 ( function () {
 	'use strict';
 
-	const config = window.AIWPAssistant;
+	const config = window.AIAdminAssistant;
 
 	if ( ! config ) {
 		return;
@@ -229,10 +229,10 @@
 	}
 
 	document.addEventListener( 'DOMContentLoaded', () => {
-		const form = document.getElementById( 'ai-wp-assistant-form' );
-		const input = document.getElementById( 'ai-wp-assistant-input' );
-		const messages = document.getElementById( 'ai-wp-assistant-messages' );
-		const clear = document.getElementById( 'ai-wp-assistant-clear' );
+		const form = document.getElementById( 'ai-admin-assistant-form' );
+		const input = document.getElementById( 'ai-admin-assistant-input' );
+		const messages = document.getElementById( 'ai-admin-assistant-messages' );
+		const clear = document.getElementById( 'ai-admin-assistant-clear' );
 
 		if ( ! form || ! input || ! messages ) {
 			return;
@@ -272,14 +272,14 @@
 		 */
 		function addMessage( role, content, tools ) {
 			const wrapper = document.createElement( 'div' );
-			wrapper.className = 'ai-wp-assistant__message ai-wp-assistant__message--' + role;
+			wrapper.className = 'ai-admin-assistant__message ai-admin-assistant__message--' + role;
 
 			const label = document.createElement( 'strong' );
 			label.textContent = 'user' === role ? i18n.you : i18n.assistant;
 			wrapper.appendChild( label );
 
 			const body = document.createElement( 'div' );
-			body.className = 'ai-wp-assistant__content';
+			body.className = 'ai-admin-assistant__content';
 
 			if ( 'assistant' === role ) {
 				body.appendChild( renderMarkdown( content ) );
@@ -293,7 +293,7 @@
 
 			if ( Array.isArray( tools ) && tools.length ) {
 				const meta = document.createElement( 'p' );
-				meta.className = 'ai-wp-assistant__tools';
+				meta.className = 'ai-admin-assistant__tools';
 				meta.textContent = i18n.toolsUsed + ' ' + tools.join( ', ' );
 				wrapper.appendChild( meta );
 			}
@@ -327,7 +327,7 @@
 			setBusy( true );
 
 			const pending = addMessage( 'assistant', i18n.thinking );
-			pending.classList.add( 'ai-wp-assistant__message--pending' );
+			pending.classList.add( 'ai-admin-assistant__message--pending' );
 
 			try {
 				const response = await window.fetch( config.restUrl, {

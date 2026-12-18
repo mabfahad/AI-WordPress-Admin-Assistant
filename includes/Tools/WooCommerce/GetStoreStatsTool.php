@@ -2,13 +2,13 @@
 /**
  * WooCommerce store statistics tool.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Tools\WooCommerce;
+namespace AIAdminAssistant\Tools\WooCommerce;
 
-use AIWordPressAssistant\Tools\Arguments;
-use AIWordPressAssistant\Tools\ToolInterface;
+use AIAdminAssistant\Tools\Arguments;
+use AIAdminAssistant\Tools\ToolInterface;
 
 defined( 'ABSPATH' ) || exit;
 

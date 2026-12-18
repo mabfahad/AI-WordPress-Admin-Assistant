@@ -2,18 +2,18 @@
 /**
  * Plugin bootstrap.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant;
+namespace AIAdminAssistant;
 
-use AIWordPressAssistant\Admin\AdminMenu;
-use AIWordPressAssistant\AI\AIOrchestrator;
-use AIWordPressAssistant\AI\AIProviderFactory;
-use AIWordPressAssistant\REST\AssistantController;
-use AIWordPressAssistant\Settings\Settings;
-use AIWordPressAssistant\Settings\SettingsPage;
-use AIWordPressAssistant\Tools\ToolRegistry;
+use AIAdminAssistant\Admin\AdminMenu;
+use AIAdminAssistant\AI\AIOrchestrator;
+use AIAdminAssistant\AI\AIProviderFactory;
+use AIAdminAssistant\REST\AssistantController;
+use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\SettingsPage;
+use AIAdminAssistant\Tools\ToolRegistry;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -46,7 +46,7 @@ class Plugin {
 		 *
 		 * @param string $capability Capability. Default manage_options.
 		 */
-		return (string) apply_filters( 'ai_wp_assistant_capability', 'manage_options' );
+		return (string) apply_filters( 'ai_admin_assistant_capability', 'manage_options' );
 	}
 
 	/**
@@ -63,7 +63,7 @@ class Plugin {
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( $admin_menu, 'enqueue_assets' ) );
-		add_filter( 'plugin_action_links_' . plugin_basename( AI_WP_ASSISTANT_FILE ), array( $this, 'action_links' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( AI_ADMIN_ASSISTANT_FILE ), array( $this, 'action_links' ) );
 		add_action( 'before_woocommerce_init', array( $this, 'declare_woocommerce_compatibility' ) );
 
 		$controller = new AssistantController( fn() => $this->make_orchestrator() );
@@ -112,7 +112,7 @@ class Plugin {
 	 */
 	public function declare_woocommerce_compatibility(): void {
 		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', AI_WP_ASSISTANT_FILE, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', AI_ADMIN_ASSISTANT_FILE, true );
 		}
 	}
 }

@@ -2,12 +2,12 @@
 /**
  * Provider factory.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\AI;
+namespace AIAdminAssistant\AI;
 
-use AIWordPressAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,7 +48,7 @@ class AIProviderFactory {
 		 * @param string              $id       Selected provider ID.
 		 * @param string              $api_key  API key for that provider.
 		 */
-		$provider = apply_filters( 'ai_wp_assistant_provider', $provider, $id, $api_key );
+		$provider = apply_filters( 'ai_admin_assistant_provider', $provider, $id, $api_key );
 
 		if ( ! $provider instanceof AIProviderInterface ) {
 			throw new ProviderException( esc_html( __( 'The AI provider is not valid.', 'ai-admin-assistant' ) ) );

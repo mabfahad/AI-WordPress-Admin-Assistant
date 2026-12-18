@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Integration;
+namespace AIAdminAssistant\Tests\Integration;
 
-use AIWordPressAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\Settings;
 
 /**
  * Base class for tests that run inside the local WordPress site.
@@ -24,7 +24,7 @@ abstract class IntegrationTestCase extends \PHPUnit\Framework\TestCase {
 		parent::setUp();
 
 		if ( ! function_exists( 'add_action' ) ) {
-			$this->markTestSkipped( 'Set AI_WP_ASSISTANT_INTEGRATION=1 to run integration tests.' );
+			$this->markTestSkipped( 'Set AI_ADMIN_ASSISTANT_INTEGRATION=1 to run integration tests.' );
 		}
 
 		$this->saved_settings = get_option( Settings::OPTION_NAME, null );
@@ -82,9 +82,9 @@ abstract class IntegrationTestCase extends \PHPUnit\Framework\TestCase {
 	protected function make_user( string $role ): int {
 		$id = wp_insert_user(
 			array(
-				'user_login' => 'aiwpa_' . $role . '_' . wp_generate_password( 6, false ),
+				'user_login' => 'aiaa_' . $role . '_' . wp_generate_password( 6, false ),
 				'user_pass'  => wp_generate_password(),
-				'user_email' => 'aiwpa_' . wp_generate_password( 6, false ) . '@example.test',
+				'user_email' => 'aiaa_' . wp_generate_password( 6, false ) . '@example.test',
 				'role'       => $role,
 			)
 		);

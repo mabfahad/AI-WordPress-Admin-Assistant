@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\Settings;
+namespace AIAdminAssistant\Tests\Unit\Settings;
 
-use AIWordPressAssistant\AI\AIProviderFactory;
-use AIWordPressAssistant\AI\AnthropicProvider;
-use AIWordPressAssistant\AI\GeminiProvider;
-use AIWordPressAssistant\AI\OpenAIProvider;
-use AIWordPressAssistant\Settings\Settings;
-use AIWordPressAssistant\Settings\SettingsPage;
-use AIWordPressAssistant\Tests\Unit\TestCase;
+use AIAdminAssistant\AI\AIProviderFactory;
+use AIAdminAssistant\AI\AnthropicProvider;
+use AIAdminAssistant\AI\GeminiProvider;
+use AIAdminAssistant\AI\OpenAIProvider;
+use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\SettingsPage;
+use AIAdminAssistant\Tests\Unit\TestCase;
 
 final class SettingsTest extends TestCase {
 
 	private function store( array $values ): void {
-		$GLOBALS['ai_wp_assistant_test']['options'][ Settings::OPTION_NAME ] = $values;
+		$GLOBALS['ai_admin_assistant_test']['options'][ Settings::OPTION_NAME ] = $values;
 	}
 
 	public function test_defaults(): void {
@@ -58,8 +58,8 @@ final class SettingsTest extends TestCase {
 	}
 
 	public function test_constant_key_takes_precedence(): void {
-		if ( ! defined( 'AI_WP_ASSISTANT_GEMINI_API_KEY' ) ) {
-			define( 'AI_WP_ASSISTANT_GEMINI_API_KEY', 'from-config' );
+		if ( ! defined( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY' ) ) {
+			define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', 'from-config' );
 		}
 
 		$this->store( array( 'gemini_api_key' => 'from-db' ) );

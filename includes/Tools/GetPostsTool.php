@@ -2,10 +2,10 @@
 /**
  * Posts tool.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Tools;
+namespace AIAdminAssistant\Tools;
 
 defined( 'ABSPATH' ) || exit;
 

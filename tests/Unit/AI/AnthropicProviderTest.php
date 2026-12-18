@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\AI;
+namespace AIAdminAssistant\Tests\Unit\AI;
 
-use AIWordPressAssistant\AI\AIToolResult;
-use AIWordPressAssistant\AI\AnthropicProvider;
-use AIWordPressAssistant\AI\ProviderException;
-use AIWordPressAssistant\Tests\Unit\TestCase;
+use AIAdminAssistant\AI\AIToolResult;
+use AIAdminAssistant\AI\AnthropicProvider;
+use AIAdminAssistant\AI\ProviderException;
+use AIAdminAssistant\Tests\Unit\TestCase;
 
 final class AnthropicProviderTest extends TestCase {
 

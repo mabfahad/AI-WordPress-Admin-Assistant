@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Integration;
+namespace AIAdminAssistant\Tests\Integration;
 
-use AIWordPressAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\Settings;
 
 /**
  * The chat endpoint end to end, with the OpenAI API answered by a filter.
@@ -16,7 +16,7 @@ final class RestEndpointTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		if ( ! class_exists( \AIWordPressAssistant\Plugin::class ) || ! has_action( 'rest_api_init' ) ) {
+		if ( ! class_exists( \AIAdminAssistant\Plugin::class ) || ! has_action( 'rest_api_init' ) ) {
 			$this->markTestSkipped( 'Plugin is not active.' );
 		}
 

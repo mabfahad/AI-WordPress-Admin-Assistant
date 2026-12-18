@@ -32,8 +32,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="ai_wp_assistant"/>
-				<element value="AIWordPressAssistant"/>
+				<element value="ai_admin_assistant"/>
+				<element value="AIAdminAssistant"/>
 			</property>
 		</properties>
 	</rule>

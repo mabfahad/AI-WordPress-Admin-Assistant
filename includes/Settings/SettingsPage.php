@@ -2,10 +2,10 @@
 /**
  * Settings screen.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Settings;
+namespace AIAdminAssistant\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class SettingsPage {
 
-	private const GROUP = 'ai_wp_assistant_settings';
+	private const GROUP = 'ai_admin_assistant_settings';
 
 	/**
 	 * Constructor.
@@ -117,10 +117,10 @@ class SettingsPage {
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row">
-							<label for="ai-wp-assistant-provider"><?php esc_html_e( 'AI provider', 'ai-admin-assistant' ); ?></label>
+							<label for="ai-admin-assistant-provider"><?php esc_html_e( 'AI provider', 'ai-admin-assistant' ); ?></label>
 						</th>
 						<td>
-							<select id="ai-wp-assistant-provider" name="<?php echo esc_attr( $name ); ?>[provider]">
+							<select id="ai-admin-assistant-provider" name="<?php echo esc_attr( $name ); ?>[provider]">
 								<?php foreach ( $this->settings->get_providers() as $value => $label ) : ?>
 									<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['provider'], $value ); ?>>
 										<?php echo esc_html( $label ); ?>
@@ -136,11 +136,11 @@ class SettingsPage {
 
 					<tr>
 						<th scope="row">
-							<label for="ai-wp-assistant-temperature"><?php esc_html_e( 'Temperature', 'ai-admin-assistant' ); ?></label>
+							<label for="ai-admin-assistant-temperature"><?php esc_html_e( 'Temperature', 'ai-admin-assistant' ); ?></label>
 						</th>
 						<td>
 							<input
-								id="ai-wp-assistant-temperature"
+								id="ai-admin-assistant-temperature"
 								type="number"
 								min="0"
 								max="2"
@@ -179,7 +179,7 @@ class SettingsPage {
 		?>
 		<tr>
 			<th scope="row">
-				<label for="ai-wp-assistant-<?php echo esc_attr( $key_field ); ?>">
+				<label for="ai-admin-assistant-<?php echo esc_attr( $key_field ); ?>">
 					<?php
 					/* translators: %s: provider name. */
 					echo esc_html( sprintf( __( '%s API key', 'ai-admin-assistant' ), $label ) );
@@ -199,7 +199,7 @@ class SettingsPage {
 					</p>
 				<?php else : ?>
 					<input
-						id="ai-wp-assistant-<?php echo esc_attr( $key_field ); ?>"
+						id="ai-admin-assistant-<?php echo esc_attr( $key_field ); ?>"
 						type="password"
 						class="regular-text"
 						name="<?php echo esc_attr( $name . '[' . $key_field . ']' ); ?>"
@@ -228,7 +228,7 @@ class SettingsPage {
 		</tr>
 		<tr>
 			<th scope="row">
-				<label for="ai-wp-assistant-<?php echo esc_attr( $model_field ); ?>">
+				<label for="ai-admin-assistant-<?php echo esc_attr( $model_field ); ?>">
 					<?php
 					/* translators: %s: provider name. */
 					echo esc_html( sprintf( __( '%s model', 'ai-admin-assistant' ), $label ) );
@@ -237,7 +237,7 @@ class SettingsPage {
 			</th>
 			<td>
 				<input
-					id="ai-wp-assistant-<?php echo esc_attr( $model_field ); ?>"
+					id="ai-admin-assistant-<?php echo esc_attr( $model_field ); ?>"
 					type="text"
 					class="regular-text"
 					name="<?php echo esc_attr( $name . '[' . $model_field . ']' ); ?>"

@@ -26,8 +26,8 @@ Integration tests load `wp-load.php` four directories up (a plugin inside `wp-co
 ### Adding a tool
 
 ```php
-add_action( 'ai_wp_assistant_register_tools', function ( $registry ) {
-	$registry->register( new My_Tool() ); // implements AIWordPressAssistant\Tools\ToolInterface
+add_action( 'ai_admin_assistant_register_tools', function ( $registry ) {
+	$registry->register( new My_Tool() ); // implements AIAdminAssistant\Tools\ToolInterface
 } );
 ```
 

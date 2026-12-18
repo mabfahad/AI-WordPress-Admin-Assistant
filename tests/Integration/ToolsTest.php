@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Integration;
+namespace AIAdminAssistant\Tests\Integration;
 
-use AIWordPressAssistant\Tools\ToolException;
-use AIWordPressAssistant\Tools\ToolRegistry;
+use AIAdminAssistant\Tools\ToolException;
+use AIAdminAssistant\Tools\ToolRegistry;
 
 final class ToolsTest extends IntegrationTestCase {
 
@@ -76,7 +76,7 @@ final class ToolsTest extends IntegrationTestCase {
 	public function test_posts_search_finds_draft(): void {
 		$this->act_as( 'administrator' );
 
-		$title            = 'AIWPA integration draft ' . wp_generate_password( 8, false );
+		$title            = 'AIAA integration draft ' . wp_generate_password( 8, false );
 		$this->post_ids[] = wp_insert_post(
 			array(
 				'post_title'  => $title,
@@ -121,14 +121,14 @@ final class ToolsTest extends IntegrationTestCase {
 
 		$this->post_ids[]    = wp_insert_post(
 			array(
-				'post_title'  => 'AIWPA comment host',
+				'post_title'  => 'AIAA comment host',
 				'post_status' => 'publish',
 			)
 		);
 		$this->comment_ids[] = wp_insert_comment(
 			array(
 				'comment_post_ID'      => end( $this->post_ids ),
-				'comment_author'       => 'AIWPA Tester',
+				'comment_author'       => 'AIAA Tester',
 				'comment_author_email' => 'commenter@example.test',
 				'comment_author_IP'    => '203.0.113.9',
 				'comment_content'      => 'Pending comment for the integration test.',
@@ -146,7 +146,7 @@ final class ToolsTest extends IntegrationTestCase {
 		$authors = array_column( $result['comments'], 'author' );
 		$json    = wp_json_encode( $result );
 
-		$this->assertContains( 'AIWPA Tester', $authors );
+		$this->assertContains( 'AIAA Tester', $authors );
 		$this->assertGreaterThanOrEqual( 1, $result['counts']['pending'] );
 		$this->assertStringNotContainsString( 'commenter@example.test', $json );
 		$this->assertStringNotContainsString( '203.0.113.9', $json );

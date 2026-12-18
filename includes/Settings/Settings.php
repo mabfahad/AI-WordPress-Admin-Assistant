@@ -2,14 +2,14 @@
 /**
  * Plugin settings store.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Settings;
+namespace AIAdminAssistant\Settings;
 
-use AIWordPressAssistant\AI\AnthropicProvider;
-use AIWordPressAssistant\AI\GeminiProvider;
-use AIWordPressAssistant\AI\OpenAIProvider;
+use AIAdminAssistant\AI\AnthropicProvider;
+use AIAdminAssistant\AI\GeminiProvider;
+use AIAdminAssistant\AI\OpenAIProvider;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,15 +19,15 @@ defined( 'ABSPATH' ) || exit;
  * API keys can also be defined in wp-config.php, which keeps them out of the
  * database:
  *
- *     define( 'AI_WP_ASSISTANT_OPENAI_API_KEY', '...' );
- *     define( 'AI_WP_ASSISTANT_ANTHROPIC_API_KEY', '...' );
- *     define( 'AI_WP_ASSISTANT_GEMINI_API_KEY', '...' );
+ *     define( 'AI_ADMIN_ASSISTANT_OPENAI_API_KEY', '...' );
+ *     define( 'AI_ADMIN_ASSISTANT_ANTHROPIC_API_KEY', '...' );
+ *     define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', '...' );
  *
  * A defined constant takes precedence over the stored value.
  */
 class Settings {
 
-	public const OPTION_NAME = 'ai_wp_assistant_settings';
+	public const OPTION_NAME = 'ai_admin_assistant_settings';
 
 	/**
 	 * Get the default settings.
@@ -144,7 +144,7 @@ class Settings {
 	 * @return string
 	 */
 	public static function api_key_constant( string $provider ): string {
-		return 'AI_WP_ASSISTANT_' . strtoupper( $provider ) . '_API_KEY';
+		return 'AI_ADMIN_ASSISTANT_' . strtoupper( $provider ) . '_API_KEY';
 	}
 
 	/**

@@ -2,14 +2,14 @@
 /**
  * REST controller for the chat endpoint.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\REST;
+namespace AIAdminAssistant\REST;
 
-use AIWordPressAssistant\AI\AIOrchestrator;
-use AIWordPressAssistant\AI\ProviderException;
-use AIWordPressAssistant\Plugin;
+use AIAdminAssistant\AI\AIOrchestrator;
+use AIAdminAssistant\AI\ProviderException;
+use AIAdminAssistant\Plugin;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -161,14 +161,14 @@ class AssistantController {
 			return new WP_REST_Response( array_merge( array( 'success' => true ), $reply->to_array() ), 200 );
 		} catch ( ProviderException $exception ) {
 			return new WP_Error(
-				'ai_wp_assistant_provider_error',
+				'ai_admin_assistant_provider_error',
 				// Messages are escaped when thrown; the client shows them as text.
 				wp_specialchars_decode( $exception->getMessage(), ENT_QUOTES ),
 				array( 'status' => 502 )
 			);
 		} catch ( \Throwable $exception ) {
 			return new WP_Error(
-				'ai_wp_assistant_error',
+				'ai_admin_assistant_error',
 				__( 'The assistant hit an unexpected error. Please try again.', 'ai-admin-assistant' ),
 				array( 'status' => 500 )
 			);

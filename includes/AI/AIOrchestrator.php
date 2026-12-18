@@ -2,12 +2,12 @@
 /**
  * Conversation orchestrator.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\AI;
+namespace AIAdminAssistant\AI;
 
-use AIWordPressAssistant\Tools\ToolRegistry;
+use AIAdminAssistant\Tools\ToolRegistry;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -88,7 +88,7 @@ class AIOrchestrator {
 		 *
 		 * @param int $max_iterations Maximum rounds.
 		 */
-		$max_iterations = max( 1, (int) apply_filters( 'ai_wp_assistant_max_tool_iterations', self::MAX_ITERATIONS ) );
+		$max_iterations = max( 1, (int) apply_filters( 'ai_admin_assistant_max_tool_iterations', self::MAX_ITERATIONS ) );
 
 		for ( $i = 0; $i < $max_iterations; $i++ ) {
 			if ( ! $response->has_tool_calls() ) {
@@ -146,7 +146,7 @@ class AIOrchestrator {
 			 * @param array  $arguments Arguments the model supplied.
 			 * @param array  $result    Tool output.
 			 */
-			do_action( 'ai_wp_assistant_tool_executed', $name, $tool_call->get_arguments(), $result );
+			do_action( 'ai_admin_assistant_tool_executed', $name, $tool_call->get_arguments(), $result );
 
 			return new AIToolResult( $tool_call->get_id(), $name, $result );
 		} catch ( \Throwable $exception ) {
@@ -215,6 +215,6 @@ class AIOrchestrator {
 		 *
 		 * @param string $prompt System prompt.
 		 */
-		return (string) apply_filters( 'ai_wp_assistant_system_prompt', $prompt );
+		return (string) apply_filters( 'ai_admin_assistant_system_prompt', $prompt );
 	}
 }

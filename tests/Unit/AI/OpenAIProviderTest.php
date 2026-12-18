@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\AI;
+namespace AIAdminAssistant\Tests\Unit\AI;
 
-use AIWordPressAssistant\AI\AIToolResult;
-use AIWordPressAssistant\AI\OpenAIProvider;
-use AIWordPressAssistant\AI\ProviderException;
-use AIWordPressAssistant\Tests\Unit\TestCase;
+use AIAdminAssistant\AI\AIToolResult;
+use AIAdminAssistant\AI\OpenAIProvider;
+use AIAdminAssistant\AI\ProviderException;
+use AIAdminAssistant\Tests\Unit\TestCase;
 
 final class OpenAIProviderTest extends TestCase {
 
@@ -153,7 +153,7 @@ final class OpenAIProviderTest extends TestCase {
 	}
 
 	public function test_transport_error_throws(): void {
-		$GLOBALS['ai_wp_assistant_test']['http'][] = new \WP_Error( 'http_request_failed', 'cURL error 28: timed out' );
+		$GLOBALS['ai_admin_assistant_test']['http'][] = new \WP_Error( 'http_request_failed', 'cURL error 28: timed out' );
 
 		$this->expectException( ProviderException::class );
 		$this->expectExceptionMessage( 'timed out' );

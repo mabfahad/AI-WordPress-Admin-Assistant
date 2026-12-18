@@ -42,13 +42,13 @@ Built-in tools:
 
 **For developers**
 
-* `ai_wp_assistant_register_tools` action: register your own tools (implement `AIWordPressAssistant\Tools\ToolInterface`).
-* `ai_wp_assistant_capability` filter: who may use the assistant (default `manage_options`).
-* `ai_wp_assistant_system_prompt` filter: change the system prompt.
-* `ai_wp_assistant_provider` filter: supply a custom provider.
-* `ai_wp_assistant_max_tool_iterations` filter: limit tool rounds per reply (default 5).
-* `ai_wp_assistant_http_timeout` filter: provider request timeout in seconds (default 120).
-* `ai_wp_assistant_tool_executed` action: fires after each tool runs, for logging.
+* `ai_admin_assistant_register_tools` action: register your own tools (implement `AIAdminAssistant\Tools\ToolInterface`).
+* `ai_admin_assistant_capability` filter: who may use the assistant (default `manage_options`).
+* `ai_admin_assistant_system_prompt` filter: change the system prompt.
+* `ai_admin_assistant_provider` filter: supply a custom provider.
+* `ai_admin_assistant_max_tool_iterations` filter: limit tool rounds per reply (default 5).
+* `ai_admin_assistant_http_timeout` filter: provider request timeout in seconds (default 120).
+* `ai_admin_assistant_tool_executed` action: fires after each tool runs, for logging.
 
 == External services ==
 
@@ -68,9 +68,9 @@ When a user sends a message, the plugin sends that message, the earlier messages
 
 To keep API keys out of the database, define them in `wp-config.php` instead:
 
-`define( 'AI_WP_ASSISTANT_OPENAI_API_KEY', '...' );`
-`define( 'AI_WP_ASSISTANT_ANTHROPIC_API_KEY', '...' );`
-`define( 'AI_WP_ASSISTANT_GEMINI_API_KEY', '...' );`
+`define( 'AI_ADMIN_ASSISTANT_OPENAI_API_KEY', '...' );`
+`define( 'AI_ADMIN_ASSISTANT_ANTHROPIC_API_KEY', '...' );`
+`define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', '...' );`
 
 == Frequently Asked Questions ==
 
@@ -80,7 +80,7 @@ No. All tools are read-only. If you ask for a change, it explains how to make it
 
 = Who can use it? =
 
-Administrators (users with `manage_options`) by default. Use the `ai_wp_assistant_capability` filter to allow other roles; each tool still checks its own capability.
+Administrators (users with `manage_options`) by default. Use the `ai_admin_assistant_capability` filter to allow other roles; each tool still checks its own capability.
 
 = Where is the conversation stored? =
 

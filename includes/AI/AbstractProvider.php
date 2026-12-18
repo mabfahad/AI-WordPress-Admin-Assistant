@@ -2,10 +2,10 @@
 /**
  * Shared HTTP handling for AI providers.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\AI;
+namespace AIAdminAssistant\AI;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -67,7 +67,7 @@ abstract class AbstractProvider implements AIProviderInterface {
 		 * @param int    $timeout  Timeout in seconds.
 		 * @param string $provider Provider identifier.
 		 */
-		$timeout = (int) apply_filters( 'ai_wp_assistant_http_timeout', static::TIMEOUT, $this->get_id() );
+		$timeout = (int) apply_filters( 'ai_admin_assistant_http_timeout', static::TIMEOUT, $this->get_id() );
 
 		$response = wp_remote_post(
 			$url,

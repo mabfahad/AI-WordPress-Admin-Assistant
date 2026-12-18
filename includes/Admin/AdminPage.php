@@ -2,13 +2,13 @@
 /**
  * Chat page.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Admin;
+namespace AIAdminAssistant\Admin;
 
-use AIWordPressAssistant\Plugin;
-use AIWordPressAssistant\Settings\Settings;
+use AIAdminAssistant\Plugin;
+use AIAdminAssistant\Settings\Settings;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -39,8 +39,8 @@ class AdminPage {
 		$provider   = $this->settings->get_provider();
 		$configured = $this->settings->is_configured();
 		?>
-		<div class="wrap ai-wp-assistant">
-			<div class="ai-wp-assistant__header">
+		<div class="wrap ai-admin-assistant">
+			<div class="ai-admin-assistant__header">
 				<h1><?php esc_html_e( 'AI Assistant', 'ai-admin-assistant' ); ?></h1>
 				<p>
 					<?php
@@ -76,17 +76,17 @@ class AdminPage {
 				</div>
 			<?php endif; ?>
 
-			<div class="ai-wp-assistant__chat">
+			<div class="ai-admin-assistant__chat">
 				<div
-					id="ai-wp-assistant-messages"
-					class="ai-wp-assistant__messages"
+					id="ai-admin-assistant-messages"
+					class="ai-admin-assistant__messages"
 					role="log"
 					aria-live="polite"
 					aria-label="<?php esc_attr_e( 'Conversation', 'ai-admin-assistant' ); ?>"
 				>
-					<div class="ai-wp-assistant__message ai-wp-assistant__message--assistant">
+					<div class="ai-admin-assistant__message ai-admin-assistant__message--assistant">
 						<strong><?php esc_html_e( 'Assistant', 'ai-admin-assistant' ); ?></strong>
-						<div class="ai-wp-assistant__content">
+						<div class="ai-admin-assistant__content">
 							<p><?php esc_html_e( 'Hello! Ask me about your site, for example:', 'ai-admin-assistant' ); ?></p>
 							<ul>
 								<li><?php esc_html_e( 'Which plugins have updates available?', 'ai-admin-assistant' ); ?></li>
@@ -100,12 +100,12 @@ class AdminPage {
 					</div>
 				</div>
 
-				<form id="ai-wp-assistant-form" class="ai-wp-assistant__form">
-					<label for="ai-wp-assistant-input" class="screen-reader-text">
+				<form id="ai-admin-assistant-form" class="ai-admin-assistant__form">
+					<label for="ai-admin-assistant-input" class="screen-reader-text">
 						<?php esc_html_e( 'Message', 'ai-admin-assistant' ); ?>
 					</label>
 					<textarea
-						id="ai-wp-assistant-input"
+						id="ai-admin-assistant-input"
 						name="message"
 						rows="3"
 						maxlength="4000"
@@ -113,11 +113,11 @@ class AdminPage {
 						<?php disabled( ! $configured ); ?>
 					></textarea>
 
-					<div class="ai-wp-assistant__actions">
+					<div class="ai-admin-assistant__actions">
 						<button type="submit" class="button button-primary" <?php disabled( ! $configured ); ?>>
 							<?php esc_html_e( 'Send', 'ai-admin-assistant' ); ?>
 						</button>
-						<button type="button" id="ai-wp-assistant-clear" class="button">
+						<button type="button" id="ai-admin-assistant-clear" class="button">
 							<?php esc_html_e( 'New conversation', 'ai-admin-assistant' ); ?>
 						</button>
 					</div>

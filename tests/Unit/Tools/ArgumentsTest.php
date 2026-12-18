@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\Tools;
+namespace AIAdminAssistant\Tests\Unit\Tools;
 
-use AIWordPressAssistant\Tests\Unit\TestCase;
-use AIWordPressAssistant\Tools\Arguments;
+use AIAdminAssistant\Tests\Unit\TestCase;
+use AIAdminAssistant\Tools\Arguments;
 
 final class ArgumentsTest extends TestCase {
 

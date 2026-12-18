@@ -13,12 +13,12 @@
 	},
 	"autoload": {
 		"psr-4": {
-			"AIWordPressAssistant\\": "includes/"
+			"AIAdminAssistant\\": "includes/"
 		}
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"AIWordPressAssistant\\Tests\\": "tests/"
+			"AIAdminAssistant\\Tests\\": "tests/"
 		}
 	},
 	"config": {
@@ -35,7 +35,7 @@
 		"lint:fix": "phpcbf",
 		"test": "phpunit --testsuite unit",
 		"test:integration": [
-			"@putenv AI_WP_ASSISTANT_INTEGRATION=1",
+			"@putenv AI_ADMIN_ASSISTANT_INTEGRATION=1",
 			"phpunit --testsuite integration"
 		]
 	},

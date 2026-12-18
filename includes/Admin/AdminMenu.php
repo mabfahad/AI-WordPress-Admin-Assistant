@@ -2,15 +2,15 @@
 /**
  * Admin menu and assets.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Admin;
+namespace AIAdminAssistant\Admin;
 
-use AIWordPressAssistant\Plugin;
-use AIWordPressAssistant\REST\AssistantController;
-use AIWordPressAssistant\Settings\Settings;
-use AIWordPressAssistant\Settings\SettingsPage;
+use AIAdminAssistant\Plugin;
+use AIAdminAssistant\REST\AssistantController;
+use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\SettingsPage;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -95,17 +95,17 @@ class AdminMenu {
 		}
 
 		wp_enqueue_style(
-			'ai-wp-assistant-admin',
-			AI_WP_ASSISTANT_URL . 'assets/css/admin.css',
+			'ai-admin-assistant-admin',
+			AI_ADMIN_ASSISTANT_URL . 'assets/css/admin.css',
 			array(),
-			AI_WP_ASSISTANT_VERSION
+			AI_ADMIN_ASSISTANT_VERSION
 		);
 
 		wp_enqueue_script(
-			'ai-wp-assistant-admin',
-			AI_WP_ASSISTANT_URL . 'assets/js/admin.js',
+			'ai-admin-assistant-admin',
+			AI_ADMIN_ASSISTANT_URL . 'assets/js/admin.js',
 			array(),
-			AI_WP_ASSISTANT_VERSION,
+			AI_ADMIN_ASSISTANT_VERSION,
 			array(
 				'in_footer' => true,
 				'strategy'  => 'defer',
@@ -113,13 +113,13 @@ class AdminMenu {
 		);
 
 		wp_localize_script(
-			'ai-wp-assistant-admin',
-			'AIWPAssistant',
+			'ai-admin-assistant-admin',
+			'AIAdminAssistant',
 			array(
 				'restUrl'          => esc_url_raw( rest_url( AssistantController::NAMESPACE . '/chat' ) ),
 				'nonce'            => wp_create_nonce( 'wp_rest' ),
 				'maxMessageLength' => AssistantController::MAX_MESSAGE_LENGTH,
-				'storageKey'       => 'aiWpAssistant:' . get_current_user_id() . ':' . get_current_blog_id(),
+				'storageKey'       => 'aiAdminAssistant:' . get_current_user_id() . ':' . get_current_blog_id(),
 				'i18n'             => array(
 					'you'          => __( 'You', 'ai-admin-assistant' ),
 					'assistant'    => __( 'Assistant', 'ai-admin-assistant' ),

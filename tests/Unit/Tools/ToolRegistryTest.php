@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\Tools;
+namespace AIAdminAssistant\Tests\Unit\Tools;
 
-use AIWordPressAssistant\Tests\Unit\Fakes\FakeTool;
-use AIWordPressAssistant\Tests\Unit\TestCase;
-use AIWordPressAssistant\Tools\ToolException;
-use AIWordPressAssistant\Tools\ToolRegistry;
+use AIAdminAssistant\Tests\Unit\Fakes\FakeTool;
+use AIAdminAssistant\Tests\Unit\TestCase;
+use AIAdminAssistant\Tools\ToolException;
+use AIAdminAssistant\Tools\ToolRegistry;
 
 final class ToolRegistryTest extends TestCase {
 

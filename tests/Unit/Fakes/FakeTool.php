@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\Fakes;
+namespace AIAdminAssistant\Tests\Unit\Fakes;
 
-use AIWordPressAssistant\Tools\ToolInterface;
+use AIAdminAssistant\Tools\ToolInterface;
 
 final class FakeTool implements ToolInterface {
 

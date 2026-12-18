@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\AI;
+namespace AIAdminAssistant\Tests\Unit\AI;
 
-use AIWordPressAssistant\AI\AIOrchestrator;
-use AIWordPressAssistant\AI\AIResponse;
-use AIWordPressAssistant\AI\AIToolCall;
-use AIWordPressAssistant\AI\ProviderException;
-use AIWordPressAssistant\Tests\Unit\Fakes\FakeProvider;
-use AIWordPressAssistant\Tests\Unit\Fakes\FakeTool;
-use AIWordPressAssistant\Tests\Unit\TestCase;
-use AIWordPressAssistant\Tools\ToolRegistry;
+use AIAdminAssistant\AI\AIOrchestrator;
+use AIAdminAssistant\AI\AIResponse;
+use AIAdminAssistant\AI\AIToolCall;
+use AIAdminAssistant\AI\ProviderException;
+use AIAdminAssistant\Tests\Unit\Fakes\FakeProvider;
+use AIAdminAssistant\Tests\Unit\Fakes\FakeTool;
+use AIAdminAssistant\Tests\Unit\TestCase;
+use AIAdminAssistant\Tools\ToolRegistry;
 
 final class AIOrchestratorTest extends TestCase {
 
@@ -132,7 +132,7 @@ final class AIOrchestratorTest extends TestCase {
 	}
 
 	public function test_stops_after_max_iterations(): void {
-		$GLOBALS['ai_wp_assistant_test']['filters']['ai_wp_assistant_max_tool_iterations'] = static fn() => 2;
+		$GLOBALS['ai_admin_assistant_test']['filters']['ai_admin_assistant_max_tool_iterations'] = static fn() => 2;
 
 		$this->provider->queue = array(
 			$this->calls( new AIToolCall( 'c1', 'fake_tool', array() ) ),

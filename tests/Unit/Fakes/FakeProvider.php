@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit\Fakes;
+namespace AIAdminAssistant\Tests\Unit\Fakes;
 
-use AIWordPressAssistant\AI\AIProviderInterface;
-use AIWordPressAssistant\AI\AIResponse;
+use AIAdminAssistant\AI\AIProviderInterface;
+use AIAdminAssistant\AI\AIResponse;
 
 /**
  * Returns queued responses and records what it was sent.

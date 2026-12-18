@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace AIWordPressAssistant\Tests\Unit;
+namespace AIAdminAssistant\Tests\Unit;
 
 abstract class TestCase extends \PHPUnit\Framework\TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		ai_wp_assistant_test_reset();
+		ai_admin_assistant_test_reset();
 	}
 
 	/**
 	 * Queue an HTTP response for the next wp_remote_post().
 	 */
 	protected function queue_http( array|string $body, int $code = 200 ): void {
-		$GLOBALS['ai_wp_assistant_test']['http'][] = array(
+		$GLOBALS['ai_admin_assistant_test']['http'][] = array(
 			'code' => $code,
 			'body' => $body,
 		);
@@ -25,11 +25,11 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase {
 	 * Requests sent through wp_remote_post().
 	 */
 	protected function requests(): array {
-		return $GLOBALS['ai_wp_assistant_test']['requests'];
+		return $GLOBALS['ai_admin_assistant_test']['requests'];
 	}
 
 	protected function grant( string ...$caps ): void {
-		$GLOBALS['ai_wp_assistant_test']['caps'] = $caps;
+		$GLOBALS['ai_admin_assistant_test']['caps'] = $caps;
 	}
 
 	protected function tools(): array {

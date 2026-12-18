@@ -2,10 +2,10 @@
 /**
  * Result of a tool call.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\AI;
+namespace AIAdminAssistant\AI;
 
 defined( 'ABSPATH' ) || exit;
 

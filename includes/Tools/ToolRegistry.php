@@ -2,10 +2,10 @@
 /**
  * Tool registry.
  *
- * @package AIWordPressAssistant
+ * @package AIAdminAssistant
  */
 
-namespace AIWordPressAssistant\Tools;
+namespace AIAdminAssistant\Tools;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -57,7 +57,7 @@ class ToolRegistry {
 		 *
 		 * @param ToolRegistry $registry Tool registry.
 		 */
-		do_action( 'ai_wp_assistant_register_tools', $this );
+		do_action( 'ai_admin_assistant_register_tools', $this );
 	}
 
 	/**
