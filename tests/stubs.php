@@ -2,7 +2,7 @@
 /**
  * Minimal stand-ins for the WordPress functions used by classes under unit test.
  *
- * State lives in $GLOBALS['ai_wp_test'] so each test can reset it.
+ * State lives in $GLOBALS['ai_wp_assistant_test'] so each test can reset it.
  */
 
 declare(strict_types=1);
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', __DIR__ . '/' );
 }
 
-$GLOBALS['ai_wp_test'] = array(
+$GLOBALS['ai_wp_assistant_test'] = array(
 	'options'  => array(),
 	'filters'  => array(),
 	'caps'     => array(),
@@ -19,8 +19,8 @@ $GLOBALS['ai_wp_test'] = array(
 	'requests' => array(),
 );
 
-function ai_wp_test_reset(): void {
-	$GLOBALS['ai_wp_test'] = array(
+function ai_wp_assistant_test_reset(): void {
+	$GLOBALS['ai_wp_assistant_test'] = array(
 		'options'  => array(),
 		'filters'  => array(),
 		'caps'     => array(),
@@ -70,24 +70,24 @@ function wp_json_encode( $data, $options = 0, $depth = 512 ) {
 }
 
 function apply_filters( $hook_name, $value, ...$args ) {
-	if ( isset( $GLOBALS['ai_wp_test']['filters'][ $hook_name ] ) ) {
-		return call_user_func( $GLOBALS['ai_wp_test']['filters'][ $hook_name ], $value, ...$args );
+	if ( isset( $GLOBALS['ai_wp_assistant_test']['filters'][ $hook_name ] ) ) {
+		return call_user_func( $GLOBALS['ai_wp_assistant_test']['filters'][ $hook_name ], $value, ...$args );
 	}
 	return $value;
 }
 
 function do_action( $hook_name, ...$args ) {
-	if ( isset( $GLOBALS['ai_wp_test']['filters'][ $hook_name ] ) ) {
-		call_user_func( $GLOBALS['ai_wp_test']['filters'][ $hook_name ], ...$args );
+	if ( isset( $GLOBALS['ai_wp_assistant_test']['filters'][ $hook_name ] ) ) {
+		call_user_func( $GLOBALS['ai_wp_assistant_test']['filters'][ $hook_name ], ...$args );
 	}
 }
 
 function get_option( $option, $default_value = false ) {
-	return $GLOBALS['ai_wp_test']['options'][ $option ] ?? $default_value;
+	return $GLOBALS['ai_wp_assistant_test']['options'][ $option ] ?? $default_value;
 }
 
 function update_option( $option, $value, $autoload = null ) {
-	$GLOBALS['ai_wp_test']['options'][ $option ] = $value;
+	$GLOBALS['ai_wp_assistant_test']['options'][ $option ] = $value;
 	return true;
 }
 
@@ -96,7 +96,7 @@ function wp_parse_args( $args, $defaults = array() ) {
 }
 
 function current_user_can( $capability, ...$args ) {
-	return in_array( $capability, $GLOBALS['ai_wp_test']['caps'], true );
+	return in_array( $capability, $GLOBALS['ai_wp_assistant_test']['caps'], true );
 }
 
 function sanitize_key( $key ) {
@@ -128,17 +128,17 @@ function wp_date( $format, $timestamp = null ) {
 }
 
 /**
- * Records the request and answers it from the queue in $GLOBALS['ai_wp_test']['http'].
+ * Records the request and answers it from the queue in $GLOBALS['ai_wp_assistant_test']['http'].
  * Each queued item is either a WP_Error or array( 'code' => int, 'body' => array|string ).
  */
 function wp_remote_post( $url, $args = array() ) {
-	$GLOBALS['ai_wp_test']['requests'][] = array(
+	$GLOBALS['ai_wp_assistant_test']['requests'][] = array(
 		'url'  => $url,
 		'args' => $args,
 		'body' => json_decode( $args['body'] ?? '', true ),
 	);
 
-	$next = array_shift( $GLOBALS['ai_wp_test']['http'] );
+	$next = array_shift( $GLOBALS['ai_wp_assistant_test']['http'] );
 
 	if ( null === $next ) {
 		return new WP_Error( 'http_request_failed', 'No queued test response.' );
