@@ -102,6 +102,11 @@ class SettingsPage {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'AI Assistant Settings', 'ai-wordpress-admin-assistant' ); ?></h1>
 
+			<?php
+			// Only screens under Settings show the "Settings saved" notice automatically.
+			settings_errors();
+			?>
+
 			<p>
 				<?php esc_html_e( 'Conversations, and the site data the assistant looks up to answer them, are sent to the provider you choose below. Read its terms and privacy policy before you enable it.', 'ai-wordpress-admin-assistant' ); ?>
 			</p>
