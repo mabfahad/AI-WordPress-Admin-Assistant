@@ -250,6 +250,8 @@ class AdminMenu {
 					'you'           => __( 'You', 'ai-admin-assistant' ),
 					'assistant'     => __( 'Assistant', 'ai-admin-assistant' ),
 					'thinking'      => __( 'Thinking…', 'ai-admin-assistant' ),
+					/* translators: %s: what the assistant is looking up, e.g. "plugins" or "site health". */
+					'lookingUp'     => __( 'Looking up %s…', 'ai-admin-assistant' ),
 					'error'         => __( 'Something went wrong. Please try again.', 'ai-admin-assistant' ),
 					'toolsUsed'     => __( 'Checked:', 'ai-admin-assistant' ),
 					'cleared'       => __( 'Conversation cleared.', 'ai-admin-assistant' ),

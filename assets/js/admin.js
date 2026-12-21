@@ -390,6 +390,67 @@
 			}, 2000 );
 		}
 
+		/**
+		 * Read the chat reply: progress lines then the answer when streamed,
+		 * or a single JSON body (errors before the stream starts, or a proxy
+		 * that rewrote the response).
+		 *
+		 * @param {Response} response   Fetch response.
+		 * @param {Function} onProgress Called with each tool name as it starts.
+		 * @return {Promise<Object>} Reply data.
+		 */
+		async function readReply( response, onProgress ) {
+			const type = response.headers.get( 'Content-Type' ) || '';
+
+			if ( ! type.includes( 'ndjson' ) || ! response.body ) {
+				const data = await response.json().catch( () => ( {} ) );
+
+				if ( ! response.ok ) {
+					throw new Error( data.message || i18n.error );
+				}
+
+				return data;
+			}
+
+			const reader = response.body.getReader();
+			const decoder = new window.TextDecoder();
+			let buffer = '';
+
+			for ( ;; ) {
+				const { value, done } = await reader.read();
+				buffer += decoder.decode( value || new Uint8Array(), { stream: ! done } );
+
+				const lines = buffer.split( '\n' );
+				buffer = done ? '' : lines.pop();
+
+				for ( const line of lines ) {
+					if ( ! line.trim() ) {
+						continue;
+					}
+
+					let event;
+
+					try {
+						event = JSON.parse( line );
+					} catch ( e ) {
+						continue; // Stray output, such as a PHP notice, is skipped.
+					}
+
+					if ( 'tool' === event.type ) {
+						onProgress( String( event.name || '' ) );
+					} else if ( 'done' === event.type ) {
+						return event;
+					} else if ( 'error' === event.type ) {
+						throw new Error( event.message || i18n.error );
+					}
+				}
+
+				if ( done ) {
+					throw new Error( i18n.error );
+				}
+			}
+		}
+
 		function setBusy( value ) {
 			busy = value;
 			submit.disabled = value;
@@ -429,10 +490,12 @@
 					credentials: 'same-origin',
 					headers: {
 						'Content-Type': 'application/json',
+						Accept: 'application/x-ndjson, application/json',
 						'X-WP-Nonce': config.nonce,
 					},
 					body: JSON.stringify( {
 						message,
+						stream: true,
 						history: previous,
 						conversation_id: conversationId,
 						// In the panel, tell the assistant which screen the question comes from.
@@ -441,17 +504,12 @@
 					signal: controller.signal,
 				} );
 
-				let data = {};
-
-				try {
-					data = await response.json();
-				} catch ( e ) {
-					data = {};
-				}
-
-				if ( ! response.ok ) {
-					throw new Error( data.message || i18n.error );
-				}
+				const data = await readReply( response, ( name ) => {
+					pending.querySelector( '.ai-admin-assistant__content' ).textContent = i18n.lookingUp.replace(
+						'%s',
+						name.replace( /^get_/, '' ).replace( /_/g, ' ' )
+					);
+				} );
 
 				pending.remove();
 				const calls = data.tool_calls || data.tools_used || [];

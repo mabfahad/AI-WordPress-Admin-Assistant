@@ -198,6 +198,92 @@ final class RestEndpointTest extends IntegrationTestCase {
 		$this->assertSame( get_bloginfo( 'version' ), json_decode( $output['output'], true )['wordpress_version'] );
 	}
 
+	private function stream_events( array $body ): array {
+		$controller = new \AIAdminAssistant\REST\AssistantController(
+			static function () {
+				$factory = new \AIAdminAssistant\AI\AIProviderFactory( new Settings() );
+				$tools   = new \AIAdminAssistant\Tools\ToolRegistry();
+				$tools->register_defaults();
+
+				return new \AIAdminAssistant\AI\AIOrchestrator( $factory->make(), $tools, $factory->options() );
+			}
+		);
+		$request    = new \WP_REST_Request( 'POST', '/ai-assistant/v1/chat' );
+		$events     = array();
+
+		foreach ( $body as $key => $value ) {
+			$request->set_param( $key, $value );
+		}
+
+		$controller->stream(
+			$request,
+			static function ( array $event ) use ( &$events ): void {
+				$events[] = $event;
+			}
+		);
+
+		return $events;
+	}
+
+	public function test_stream_reports_each_tool_then_the_answer(): void {
+		$this->act_as( 'administrator' );
+
+		$this->mock_openai(
+			array(
+				'body' => array(
+					'output' => array(
+						array(
+							'type'      => 'function_call',
+							'call_id'   => 'call_1',
+							'name'      => 'get_site_info',
+							'arguments' => '{}',
+						),
+					),
+				),
+			),
+			array(
+				'body' => array(
+					'output' => array(
+						array(
+							'type'    => 'message',
+							'content' => array(
+								array(
+									'type' => 'output_text',
+									'text' => 'Done.',
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$events = $this->stream_events( array( 'message' => 'Versions?' ) );
+
+		$this->assertSame( array( 'tool', 'done' ), array_column( $events, 'type' ) );
+		$this->assertSame( 'get_site_info', $events[0]['name'] );
+		$this->assertSame( 'Done.', $events[1]['message'] );
+		$this->assertSame( 'get_site_info', $events[1]['tool_calls'][0]['name'] );
+	}
+
+	public function test_stream_reports_provider_errors(): void {
+		$this->act_as( 'administrator' );
+
+		$this->mock_openai(
+			array(
+				'code' => 401,
+				'body' => array( 'error' => array( 'message' => 'Incorrect API key provided.' ) ),
+			)
+		);
+
+		$events = $this->stream_events( array( 'message' => 'Hi' ) );
+
+		$this->assertCount( 1, $events );
+		$this->assertSame( 'error', $events[0]['type'] );
+		$this->assertSame( 502, $events[0]['status'] );
+		$this->assertStringContainsString( 'Incorrect API key', $events[0]['message'] );
+	}
+
 	public function test_provider_error_returns_502(): void {
 		$this->act_as( 'administrator' );
 

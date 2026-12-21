@@ -150,6 +150,14 @@ class AIOrchestrator {
 	private function run_tool( AIToolCall $tool_call ): AIToolResult {
 		$name = $tool_call->get_name();
 
+		/**
+		 * Fires before the assistant runs a tool.
+		 *
+		 * @param string $name      Tool name.
+		 * @param array  $arguments Arguments the model supplied.
+		 */
+		do_action( 'ai_admin_assistant_tool_started', $name, $tool_call->get_arguments() );
+
 		try {
 			$result = $this->tools->execute( $name, $tool_call->get_arguments() );
 

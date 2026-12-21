@@ -25,6 +25,10 @@ defined( 'ABSPATH' ) || exit;
  *
  * The exchange is saved to the user's conversation (a new one when
  * conversation_id is 0 or not theirs) and its ID is returned.
+ *
+ * With "stream": true the reply is newline-delimited JSON instead: a
+ * { "type": "tool", "name": ... } line as each tool starts, then one
+ * { "type": "done", ...reply } or { "type": "error", "message", "status" } line.
  */
 class AssistantController {
 
@@ -91,6 +95,11 @@ class AssistantController {
 						'default'           => '',
 						'maxLength'         => 500,
 						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'stream'          => array(
+						'description' => __( 'Send progress as newline-delimited JSON while the answer is prepared.', 'ai-admin-assistant' ),
+						'type'        => 'boolean',
+						'default'     => false,
 					),
 					'conversation_id' => array(
 						'description' => __( 'Saved conversation to add this exchange to; 0 starts a new one.', 'ai-admin-assistant' ),
@@ -198,6 +207,91 @@ class AssistantController {
 			);
 		}
 
+		if ( $request->get_param( 'stream' ) ) {
+			$this->start_stream();
+			$this->stream(
+				$request,
+				static function ( array $event ): void {
+					echo wp_json_encode( $event ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON body, not HTML.
+					flush();
+				}
+			);
+			exit;
+		}
+
+		$result = $this->answer( $request );
+
+		return is_wp_error( $result ) ? $result : new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * Answer a request, sending progress events to $emit.
+	 *
+	 * @internal Public for tests; the chat endpoint calls it with an emitter that writes to the response.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @param callable        $emit    Receives each event array.
+	 *
+	 * @return void
+	 */
+	public function stream( WP_REST_Request $request, callable $emit ): void {
+		$progress = static function ( string $name ) use ( $emit ): void {
+			$emit(
+				array(
+					'type' => 'tool',
+					'name' => $name,
+				)
+			);
+		};
+
+		add_action( 'ai_admin_assistant_tool_started', $progress );
+		$result = $this->answer( $request );
+		remove_action( 'ai_admin_assistant_tool_started', $progress );
+
+		if ( is_wp_error( $result ) ) {
+			$emit(
+				array(
+					'type'    => 'error',
+					'message' => $result->get_error_message(),
+					'status'  => (int) ( $result->get_error_data()['status'] ?? 500 ),
+				)
+			);
+
+			return;
+		}
+
+		$emit( array( 'type' => 'done' ) + $result );
+	}
+
+	/**
+	 * Send streaming headers and switch off output buffering.
+	 *
+	 * @return void
+	 */
+	private function start_stream(): void {
+		// Compression and buffering would hold progress lines back until the end.
+		ini_set( 'zlib.output_compression', '0' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Needed to stream; reset at the end of the request.
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_flush();
+		}
+
+		status_header( 200 );
+		nocache_headers();
+		header( 'Content-Type: application/x-ndjson; charset=' . get_option( 'blog_charset' ) );
+		header( 'X-Accel-Buffering: no' );
+	}
+
+	/**
+	 * Ask the assistant and save the exchange.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @return array|WP_Error Reply data.
+	 *
+	 * @throws ProviderException Caught here and returned as a 502 error.
+	 */
+	private function answer( WP_REST_Request $request ) {
 		$history = array();
 
 		foreach ( (array) $request->get_param( 'history' ) as $entry ) {
@@ -220,7 +314,7 @@ class AssistantController {
 
 			$data['conversation_id'] = $this->save( (int) $request->get_param( 'conversation_id' ), $message, $data );
 
-			return new WP_REST_Response( $data, 200 );
+			return $data;
 		} catch ( ProviderException $exception ) {
 			return new WP_Error(
 				'ai_admin_assistant_provider_error',
