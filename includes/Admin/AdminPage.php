@@ -139,6 +139,9 @@ class AdminPage {
 						<button type="submit" class="button button-primary" <?php disabled( ! $configured ); ?>>
 							<?php esc_html_e( 'Send', 'ai-admin-assistant' ); ?>
 						</button>
+						<button type="button" id="ai-admin-assistant-stop" class="button" hidden>
+							<?php esc_html_e( 'Stop', 'ai-admin-assistant' ); ?>
+						</button>
 						<button type="button" id="ai-admin-assistant-clear" class="button">
 							<?php esc_html_e( 'New conversation', 'ai-admin-assistant' ); ?>
 						</button>

@@ -149,6 +149,10 @@ class AdminMenu {
 					'toolsUsed'    => __( 'Checked:', 'ai-admin-assistant' ),
 					'cleared'      => __( 'Conversation cleared.', 'ai-admin-assistant' ),
 					'confirmClear' => __( 'Start a new conversation? The current one will be cleared.', 'ai-admin-assistant' ),
+					'copy'         => __( 'Copy', 'ai-admin-assistant' ),
+					'copied'       => __( 'Copied', 'ai-admin-assistant' ),
+					'retry'        => __( 'Try again', 'ai-admin-assistant' ),
+					'stopped'      => __( 'Stopped. The question was not answered.', 'ai-admin-assistant' ),
 				),
 			)
 		);

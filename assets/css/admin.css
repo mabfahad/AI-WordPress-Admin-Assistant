@@ -136,6 +136,12 @@
 	color: #646970;
 }
 
+.ai-admin-assistant .ai-admin-assistant__action {
+	display: inline-block;
+	margin: 8px 12px 0 0;
+	font-size: 12px;
+}
+
 .ai-admin-assistant__form {
 	display: flex;
 	gap: 12px;

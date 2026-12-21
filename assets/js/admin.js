@@ -233,6 +233,7 @@
 		const input = document.getElementById( 'ai-admin-assistant-input' );
 		const messages = document.getElementById( 'ai-admin-assistant-messages' );
 		const clear = document.getElementById( 'ai-admin-assistant-clear' );
+		const stop = document.getElementById( 'ai-admin-assistant-stop' );
 
 		if ( ! form || ! input || ! messages ) {
 			return;
@@ -242,6 +243,7 @@
 		const welcome = messages.innerHTML;
 		let history = loadHistory();
 		let busy = false;
+		let controller = null;
 
 		history.forEach( ( entry ) => addMessage( entry.role, entry.content, entry.tools ) );
 
@@ -298,20 +300,62 @@
 				wrapper.appendChild( meta );
 			}
 
+			if ( 'assistant' === role && content ) {
+				wrapper.appendChild( actionButton( i18n.copy, () => copyText( content, wrapper ) ) );
+			}
+
 			messages.appendChild( wrapper );
 			messages.scrollTop = messages.scrollHeight;
 
 			return wrapper;
 		}
 
+		function actionButton( label, onClick ) {
+			const button = document.createElement( 'button' );
+			button.type = 'button';
+			button.className = 'button-link ai-admin-assistant__action';
+			button.textContent = label;
+			button.addEventListener( 'click', onClick );
+
+			return button;
+		}
+
+		async function copyText( text, wrapper ) {
+			const button = wrapper.querySelector( '.ai-admin-assistant__action' );
+
+			try {
+				await window.navigator.clipboard.writeText( text );
+			} catch ( e ) {
+				// The Clipboard API needs HTTPS; fall back for plain-HTTP admin screens.
+				const area = document.createElement( 'textarea' );
+				area.value = text;
+				area.setAttribute( 'readonly', '' );
+				area.style.position = 'fixed';
+				area.style.opacity = '0';
+				document.body.appendChild( area );
+				area.select();
+				document.execCommand( 'copy' );
+				area.remove();
+			}
+
+			button.textContent = i18n.copied;
+			window.setTimeout( () => {
+				button.textContent = i18n.copy;
+			}, 2000 );
+		}
+
 		function setBusy( value ) {
 			busy = value;
 			submit.disabled = value;
 			form.setAttribute( 'aria-busy', value ? 'true' : 'false' );
+
+			if ( stop ) {
+				stop.hidden = ! value;
+			}
 		}
 
-		async function send() {
-			const message = input.value.trim();
+		async function send( text ) {
+			const message = ( 'string' === typeof text ? text : input.value ).trim();
 
 			if ( ! message || busy ) {
 				return;
@@ -319,7 +363,7 @@
 
 			const previous = history.map( ( entry ) => ( { role: entry.role, content: entry.content } ) );
 
-			addMessage( 'user', message );
+			const question = addMessage( 'user', message );
 			history.push( { role: 'user', content: message } );
 			saveHistory();
 
@@ -328,6 +372,9 @@
 
 			const pending = addMessage( 'assistant', i18n.thinking );
 			pending.classList.add( 'ai-admin-assistant__message--pending' );
+			pending.querySelector( '.ai-admin-assistant__action' )?.remove();
+
+			controller = new window.AbortController();
 
 			try {
 				const response = await window.fetch( config.restUrl, {
@@ -338,6 +385,7 @@
 						'X-WP-Nonce': config.nonce,
 					},
 					body: JSON.stringify( { message, history: previous } ),
+					signal: controller.signal,
 				} );
 
 				let data = {};
@@ -358,11 +406,22 @@
 				saveHistory();
 			} catch ( error ) {
 				pending.remove();
-				addMessage( 'error', error.message || i18n.error );
 				// Drop the unanswered question so the next request has a valid history.
 				history.pop();
 				saveHistory();
+
+				const aborted = 'AbortError' === error.name;
+				const notice = addMessage( 'error', aborted ? i18n.stopped : error.message || i18n.error );
+
+				notice.appendChild(
+					actionButton( i18n.retry, () => {
+						notice.remove();
+						question.remove();
+						send( message );
+					} )
+				);
 			} finally {
+				controller = null;
 				setBusy( false );
 				input.focus();
 			}
@@ -379,6 +438,11 @@
 				send();
 			}
 		} );
+
+		if ( stop ) {
+			// Stops waiting for the reply; the request may still finish on the server.
+			stop.addEventListener( 'click', () => controller?.abort() );
+		}
 
 		// Example questions: delegated, because "New conversation" re-renders them.
 		messages.addEventListener( 'click', ( event ) => {
