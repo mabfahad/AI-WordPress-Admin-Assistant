@@ -48,6 +48,7 @@ final class AIOrchestratorTest extends TestCase {
 		$sent = $this->provider->chat_calls[0];
 		$this->assertSame( 'system', $sent['messages'][0]['role'] );
 		$this->assertStringContainsString( 'Test Site', $sent['messages'][0]['content'] );
+		$this->assertStringContainsString( 'locale de_DE', $sent['messages'][0]['content'], 'Replies default to the admin language.' );
 		$this->assertSame(
 			array(
 				'role'    => 'user',

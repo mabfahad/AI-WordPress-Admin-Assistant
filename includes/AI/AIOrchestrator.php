@@ -217,10 +217,12 @@ class AIOrchestrator {
 		$prompt = sprintf(
 			"You are an assistant inside the WordPress admin of the site \"%s\" (%s). Today is %s.\n\n" .
 			"Help the administrator understand and manage this site. When a question needs facts about this site, call the matching tool instead of guessing; do not ask the user for data a tool can fetch. Tools are read-only: you cannot change anything on the site, so when asked to make a change, explain how to do it in the WordPress admin.\n\n" .
-			'Never invent site data. If a tool returns an error or no data, say so plainly. Be concise and practical, and format answers with Markdown (short paragraphs, bullet lists, **bold** for key figures). Link to admin screens using the edit links tools return when helpful.',
+			"Never invent site data. If a tool returns an error or no data, say so plainly. Be concise and practical, and format answers with Markdown (short paragraphs, bullet lists, **bold** for key figures). Link to admin screens using the edit links tools return when helpful.\n\n" .
+			'Reply in the language the user writes in. If that is unclear, use the language of their WordPress admin (locale %s).',
 			get_bloginfo( 'name' ),
 			home_url(),
-			wp_date( 'F j, Y' )
+			wp_date( 'F j, Y' ),
+			get_user_locale()
 		);
 
 		/**

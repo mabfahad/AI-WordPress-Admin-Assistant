@@ -131,6 +131,10 @@ function home_url( $path = '' ) {
 	return 'https://example.test' . $path;
 }
 
+function get_user_locale( $user = 0 ) {
+	return 'de_DE';
+}
+
 function wp_date( $format, $timestamp = null ) {
 	return gmdate( $format, $timestamp ?? time() );
 }
