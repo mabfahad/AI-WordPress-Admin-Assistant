@@ -49,6 +49,7 @@ abstract class IntegrationTestCase extends \PHPUnit\Framework\TestCase {
 		foreach ( $this->user_ids as $id ) {
 			wp_delete_user( $id );
 			delete_transient( 'ai_admin_assistant_rate_' . $id );
+			( new \AIAdminAssistant\Data\ActivityLog() )->delete_for_user( $id );
 		}
 
 		if ( null === $this->saved_settings ) {

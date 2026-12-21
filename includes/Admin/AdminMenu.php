@@ -7,6 +7,7 @@
 
 namespace AIAdminAssistant\Admin;
 
+use AIAdminAssistant\Data\ActivityLog;
 use AIAdminAssistant\Plugin;
 use AIAdminAssistant\REST\AssistantController;
 use AIAdminAssistant\Settings\OpenRouterConnect;
@@ -71,6 +72,15 @@ class AdminMenu {
 			Plugin::capability(),
 			Plugin::MENU_SLUG,
 			array( $this, 'render' )
+		);
+
+		add_submenu_page(
+			Plugin::MENU_SLUG,
+			__( 'AI Assistant Activity', 'ai-admin-assistant' ),
+			__( 'Activity', 'ai-admin-assistant' ),
+			'manage_options',
+			Plugin::ACTIVITY_SLUG,
+			array( new ActivityPage( new ActivityLog() ), 'render' )
 		);
 
 		$this->settings_hook = (string) add_submenu_page(

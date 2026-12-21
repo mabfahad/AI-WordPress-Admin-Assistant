@@ -58,6 +58,7 @@ class Settings {
 			'openrouter_model'   => OpenRouterProvider::DEFAULT_MODEL,
 			'temperature'        => '',
 			'roles'              => array(),
+			'retention_days'     => 90,
 		);
 	}
 

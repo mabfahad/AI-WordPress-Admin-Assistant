@@ -10,6 +10,8 @@ namespace AIAdminAssistant;
 use AIAdminAssistant\Admin\AdminMenu;
 use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\AIProviderFactory;
+use AIAdminAssistant\Data\ActivityLog;
+use AIAdminAssistant\Data\Schema;
 use AIAdminAssistant\REST\AssistantController;
 use AIAdminAssistant\REST\ConnectionController;
 use AIAdminAssistant\Settings\Settings;
@@ -26,6 +28,7 @@ class Plugin {
 
 	public const MENU_SLUG     = 'ai-admin-assistant';
 	public const SETTINGS_SLUG = 'ai-admin-assistant-settings';
+	public const ACTIVITY_SLUG = 'ai-admin-assistant-activity';
 
 	/**
 	 * Capability to use the assistant. Never stored on roles: it is granted
@@ -98,6 +101,8 @@ class Plugin {
 		$openrouter->register();
 		add_filter( 'user_has_cap', array( $this, 'grant_use_capability' ), 10, 4 );
 		( new Privacy() )->register();
+		( new Schema() )->register();
+		( new ActivityLog() )->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );

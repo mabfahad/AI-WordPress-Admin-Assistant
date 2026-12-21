@@ -93,6 +93,9 @@ class SettingsPage {
 			? ''
 			: (string) max( 0, min( 2, round( (float) $temperature, 2 ) ) );
 
+		$days                     = $input['retention_days'] ?? $current['retention_days'];
+		$output['retention_days'] = is_numeric( $days ) ? max( 0, min( 3650, (int) $days ) ) : 90;
+
 		$roles           = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
 		$output['roles'] = array_values( array_intersect( $roles, array_keys( $this->assignable_roles() ) ) );
 
@@ -158,6 +161,27 @@ class SettingsPage {
 							/>
 							<p class="description">
 								<?php esc_html_e( 'Optional, 0-2. Leave empty to use the model default. Some models do not accept a custom temperature, and Anthropic ignores it.', 'ai-admin-assistant' ); ?>
+							</p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">
+							<label for="ai-admin-assistant-retention"><?php esc_html_e( 'Keep history for', 'ai-admin-assistant' ); ?></label>
+						</th>
+						<td>
+							<input
+								id="ai-admin-assistant-retention"
+								type="number"
+								min="0"
+								max="3650"
+								step="1"
+								class="small-text"
+								name="<?php echo esc_attr( Settings::OPTION_NAME ); ?>[retention_days]"
+								value="<?php echo esc_attr( (string) $settings['retention_days'] ); ?>"
+							/>
+							<?php esc_html_e( 'days', 'ai-admin-assistant' ); ?>
+							<p class="description">
+								<?php esc_html_e( 'Saved conversations and the activity log are deleted after this many days. 0 keeps them until you delete them.', 'ai-admin-assistant' ); ?>
 							</p>
 						</td>
 					</tr>

@@ -7,15 +7,13 @@
 
 namespace AIAdminAssistant;
 
+use AIAdminAssistant\Data\ActivityLog;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Suggests privacy policy text and clears conversations on logout.
- *
- * The plugin stores no personal data in the database (only an hourly request
- * counter per user ID, which expires on its own), so it needs no personal
- * data exporter or eraser. Conversations live in the browser's session
- * storage; this class removes them when the user logs out.
+ * Suggests privacy policy text, clears browser conversations on logout, and
+ * plugs the plugin's stored data into Tools > Export / Erase Personal Data.
  */
 class Privacy {
 
@@ -27,6 +25,108 @@ class Privacy {
 	public function register(): void {
 		add_action( 'admin_init', array( $this, 'add_policy_content' ) );
 		add_action( 'login_footer', array( $this, 'clear_conversations_after_logout' ) );
+		add_filter( 'wp_privacy_personal_data_exporters', array( $this, 'register_exporters' ) );
+		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'register_erasers' ) );
+	}
+
+	/**
+	 * Register the personal data exporters.
+	 *
+	 * @param array $exporters Exporters.
+	 *
+	 * @return array
+	 */
+	public function register_exporters( array $exporters ): array {
+		$exporters['ai-admin-assistant-activity'] = array(
+			'exporter_friendly_name' => __( 'AI Assistant activity', 'ai-admin-assistant' ),
+			'callback'               => array( $this, 'export_activity' ),
+		);
+
+		return $exporters;
+	}
+
+	/**
+	 * Register the personal data erasers.
+	 *
+	 * @param array $erasers Erasers.
+	 *
+	 * @return array
+	 */
+	public function register_erasers( array $erasers ): array {
+		$erasers['ai-admin-assistant-activity'] = array(
+			'eraser_friendly_name' => __( 'AI Assistant activity', 'ai-admin-assistant' ),
+			'callback'             => array( $this, 'erase_activity' ),
+		);
+
+		return $erasers;
+	}
+
+	/**
+	 * Export the activity of the user with this e-mail address.
+	 *
+	 * @param string $email E-mail address.
+	 * @param int    $page  Page, from 1.
+	 *
+	 * @return array{data: array, done: bool}
+	 */
+	public function export_activity( string $email, int $page = 1 ): array {
+		$user = get_user_by( 'email', $email );
+
+		if ( ! $user ) {
+			return array(
+				'data' => array(),
+				'done' => true,
+			);
+		}
+
+		$per_page = 100;
+		$result   = ( new ActivityLog() )->page( $page, $per_page, $user->ID );
+		$items    = array();
+
+		foreach ( $result['rows'] as $row ) {
+			$items[] = array(
+				'group_id'    => 'ai-admin-assistant-activity',
+				'group_label' => __( 'AI Assistant activity', 'ai-admin-assistant' ),
+				'item_id'     => 'ai-admin-assistant-activity-' . $row['id'],
+				'data'        => array(
+					array(
+						'name'  => __( 'Date (UTC)', 'ai-admin-assistant' ),
+						'value' => $row['created_at'],
+					),
+					array(
+						'name'  => __( 'Tool', 'ai-admin-assistant' ),
+						'value' => $row['tool'],
+					),
+					array(
+						'name'  => __( 'Arguments', 'ai-admin-assistant' ),
+						'value' => $row['arguments'],
+					),
+				),
+			);
+		}//end foreach
+
+		return array(
+			'data' => $items,
+			'done' => $page * $per_page >= $result['total'],
+		);
+	}
+
+	/**
+	 * Erase the activity of the user with this e-mail address.
+	 *
+	 * @param string $email E-mail address.
+	 *
+	 * @return array{items_removed: int, items_retained: bool, messages: array, done: bool}
+	 */
+	public function erase_activity( string $email ): array {
+		$user = get_user_by( 'email', $email );
+
+		return array(
+			'items_removed'  => $user ? ( new ActivityLog() )->delete_for_user( $user->ID ) : 0,
+			'items_retained' => false,
+			'messages'       => array(),
+			'done'           => true,
+		);
 	}
 
 	/**

@@ -163,6 +163,15 @@ class AIOrchestrator {
 
 			return new AIToolResult( $tool_call->get_id(), $name, $result );
 		} catch ( \Throwable $exception ) {
+			/**
+			 * Fires when a tool the assistant asked for failed or was refused.
+			 *
+			 * @param string     $name      Tool name.
+			 * @param array      $arguments Arguments the model supplied.
+			 * @param \Throwable $exception Failure.
+			 */
+			do_action( 'ai_admin_assistant_tool_failed', $name, $tool_call->get_arguments(), $exception );
+
 			return new AIToolResult(
 				$tool_call->get_id(),
 				$name,

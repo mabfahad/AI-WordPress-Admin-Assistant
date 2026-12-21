@@ -48,6 +48,13 @@ if ( file_exists( AI_ADMIN_ASSISTANT_PATH . 'vendor/autoload.php' ) ) {
 	);
 }
 
+register_activation_hook(
+	__FILE__,
+	static function (): void {
+		( new \AIAdminAssistant\Data\Schema() )->install();
+	}
+);
+
 add_action(
 	'plugins_loaded',
 	static function (): void {
