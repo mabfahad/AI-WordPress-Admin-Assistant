@@ -7,6 +7,7 @@
 
 namespace AIAdminAssistant\REST;
 
+use AIAdminAssistant\AI\AbstractProvider;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\AI\ProviderException;
 use AIAdminAssistant\Settings\Settings;
@@ -17,14 +18,16 @@ use WP_REST_Response;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * POST /ai-assistant/v1/test-connection
+ * POST /ai-assistant/v1/test-connection { "provider": string }
+ *   Sends one short request with the saved key and model of a provider, so an
+ *   administrator can check them without leaving the settings screen.
  *
- * Body: { "provider": string }
- *
- * Sends one short request with the saved key and model of a provider, so an
- * administrator can check them without leaving the settings screen.
+ * GET /ai-assistant/v1/models?provider=string
+ *   Lists the provider's model IDs for the model field, cached for 12 hours.
  */
 class ConnectionController {
+
+	private const MODELS_TRANSIENT = 'ai_admin_assistant_models_';
 
 	/**
 	 * Constructor.
@@ -40,6 +43,24 @@ class ConnectionController {
 	 * @return void
 	 */
 	public function register_routes(): void {
+		register_rest_route(
+			AssistantController::NAMESPACE,
+			'/models',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'models' ),
+				'permission_callback' => array( $this, 'permission_check' ),
+				'args'                => array(
+					'provider' => array(
+						'description' => __( 'Provider whose models to list.', 'ai-admin-assistant' ),
+						'type'        => 'string',
+						'required'    => true,
+						'enum'        => array_keys( $this->settings->get_providers() ),
+					),
+				),
+			)
+		);
+
 		register_rest_route(
 			AssistantController::NAMESPACE,
 			'/test-connection',
@@ -74,6 +95,41 @@ class ConnectionController {
 			__( 'Sorry, you are not allowed to manage the AI Assistant.', 'ai-admin-assistant' ),
 			array( 'status' => rest_authorization_required_code() )
 		);
+	}
+
+	/**
+	 * List a provider's models.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 *
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function models( WP_REST_Request $request ) {
+		$id = (string) $request->get_param( 'provider' );
+
+		// Keyed by the API key too, so a new key gets a fresh list.
+		$cache  = self::MODELS_TRANSIENT . $id . '_' . substr( md5( $this->settings->get_api_key( $id ) ), 0, 8 );
+		$models = get_transient( $cache );
+
+		if ( ! is_array( $models ) ) {
+			try {
+				$provider = ( new AIProviderFactory( $this->settings ) )->make( $id );
+				$models   = $provider instanceof AbstractProvider ? $provider->list_models() : array();
+			} catch ( ProviderException $exception ) {
+				return new WP_Error(
+					'ai_admin_assistant_provider_error',
+					wp_specialchars_decode( $exception->getMessage(), ENT_QUOTES ),
+					array( 'status' => 502 )
+				);
+			}
+
+			$models = array_values( array_unique( $models ) );
+			natcasesort( $models );
+			$models = array_values( $models );
+			set_transient( $cache, $models, 12 * HOUR_IN_SECONDS );
+		}
+
+		return new WP_REST_Response( array( 'models' => $models ), 200 );
 	}
 
 	/**

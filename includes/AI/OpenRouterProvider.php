@@ -27,6 +27,17 @@ class OpenRouterProvider extends AbstractProvider {
 	private const MAX_TOKENS = 16000;
 
 	/**
+	 * Models that support tool calling, from OpenRouter's public list.
+	 *
+	 * @return string[]
+	 */
+	public function list_models(): array {
+		$data = $this->get_json( 'https://openrouter.ai/api/v1/models?supported_parameters=tools', array() );
+
+		return array_values( array_filter( array_column( (array) ( $data['data'] ?? array() ), 'id' ), 'is_string' ) );
+	}
+
+	/**
 	 * Get provider identifier.
 	 *
 	 * @return string

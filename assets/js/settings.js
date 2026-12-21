@@ -2,6 +2,7 @@
  * AI Admin Assistant: settings screen.
  *
  * "Test connection" sends one short request with a provider's saved key and model.
+ * Model fields suggest the provider's models, loaded the first time they get focus.
  */
 ( function () {
 	'use strict';
@@ -35,6 +36,31 @@
 			result.textContent = ( error && error.message ) || config.i18n.error;
 		} finally {
 			button.disabled = false;
+		}
+	} );
+
+	document.addEventListener( 'focusin', async ( event ) => {
+		const field = event.target.closest( '.aiaa-model' );
+
+		if ( ! field || field.dataset.loaded ) {
+			return;
+		}
+
+		field.dataset.loaded = '1';
+
+		try {
+			const response = await window.wp.apiFetch( {
+				path: config.modelsPath + '?provider=' + encodeURIComponent( field.dataset.provider ),
+			} );
+			const list = document.getElementById( field.getAttribute( 'list' ) );
+
+			( response.models || [] ).forEach( ( id ) => {
+				const option = document.createElement( 'option' );
+				option.value = id;
+				list.appendChild( option );
+			} );
+		} catch ( e ) {
+			// No key yet or the provider is unreachable: the field still takes any model ID.
 		}
 	} );
 }() );

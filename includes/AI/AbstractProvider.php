@@ -78,6 +78,54 @@ abstract class AbstractProvider implements AIProviderInterface {
 			)
 		);
 
+		return $this->decode_response( $response );
+	}
+
+	/**
+	 * GET a URL and return the decoded JSON response.
+	 *
+	 * @param string $url     Endpoint URL.
+	 * @param array  $headers Request headers.
+	 *
+	 * @return array Decoded response.
+	 *
+	 * @throws ProviderException On transport errors, non-2xx status or invalid JSON.
+	 */
+	protected function get_json( string $url, array $headers ): array {
+		return $this->decode_response(
+			wp_remote_get(
+				$url,
+				array(
+					'timeout' => 15,
+					'headers' => $headers,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Model IDs the account can use, for the settings screen.
+	 *
+	 * Providers without a list endpoint return an empty list.
+	 *
+	 * @return string[]
+	 *
+	 * @throws ProviderException When the provider fails.
+	 */
+	public function list_models(): array {
+		return array();
+	}
+
+	/**
+	 * Turn an HTTP API response into decoded JSON.
+	 *
+	 * @param array|\WP_Error $response Response from wp_remote_*().
+	 *
+	 * @return array
+	 *
+	 * @throws ProviderException On transport errors, non-2xx status or invalid JSON.
+	 */
+	private function decode_response( $response ): array {
 		if ( is_wp_error( $response ) ) {
 			throw new ProviderException(
 				esc_html(

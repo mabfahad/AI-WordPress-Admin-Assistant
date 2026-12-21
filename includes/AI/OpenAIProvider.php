@@ -24,6 +24,21 @@ class OpenAIProvider extends AbstractProvider {
 	private const MAX_TOKENS = 16000;
 
 	/**
+	 * Chat-capable models of the account.
+	 *
+	 * @return string[]
+	 */
+	public function list_models(): array {
+		$this->require_api_key();
+
+		$data = $this->get_json( 'https://api.openai.com/v1/models', array( 'Authorization' => 'Bearer ' . $this->api_key ) );
+		$ids  = array_filter( array_column( (array) ( $data['data'] ?? array() ), 'id' ), 'is_string' );
+
+		// The list also holds embedding, speech, image and moderation models.
+		return array_values( preg_grep( '/embedding|tts|whisper|dall-e|moderation|audio|realtime|image|transcribe|search|babbage|davinci/', $ids, PREG_GREP_INVERT ) );
+	}
+
+	/**
 	 * Get provider identifier.
 	 *
 	 * @return string

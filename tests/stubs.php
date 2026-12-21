@@ -182,6 +182,10 @@ function wp_remote_post( $url, $args = array() ) {
 	);
 }
 
+function wp_remote_get( $url, $args = array() ) {
+	return wp_remote_post( $url, $args );
+}
+
 function wp_remote_retrieve_response_code( $response ) {
 	return $response['response']['code'] ?? '';
 }

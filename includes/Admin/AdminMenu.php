@@ -182,8 +182,9 @@ class AdminMenu {
 			'ai-admin-assistant-settings',
 			'AIAdminAssistantSettings',
 			array(
-				'path' => '/' . AssistantController::NAMESPACE . '/test-connection',
-				'i18n' => array(
+				'path'       => '/' . AssistantController::NAMESPACE . '/test-connection',
+				'modelsPath' => '/' . AssistantController::NAMESPACE . '/models',
+				'i18n'       => array(
 					'testing' => __( 'Testing…', 'ai-admin-assistant' ),
 					'error'   => __( 'The test failed. Please try again.', 'ai-admin-assistant' ),
 				),

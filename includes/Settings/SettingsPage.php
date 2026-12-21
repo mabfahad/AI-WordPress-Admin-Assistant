@@ -534,10 +534,15 @@ class SettingsPage {
 			<input
 				id="<?php echo esc_attr( $field_id ); ?>"
 				type="text"
-				class="regular-text"
+				class="regular-text aiaa-model"
 				name="<?php echo esc_attr( Settings::OPTION_NAME . '[' . $model_field . ']' ); ?>"
 				value="<?php echo esc_attr( $settings[ $model_field ] ); ?>"
+				list="<?php echo esc_attr( $field_id . '-list' ); ?>"
+				data-provider="<?php echo esc_attr( $id ); ?>"
+				autocomplete="off"
+				spellcheck="false"
 			/>
+			<datalist id="<?php echo esc_attr( $field_id . '-list' ); ?>"></datalist>
 			<span class="description">
 				<?php
 				printf(

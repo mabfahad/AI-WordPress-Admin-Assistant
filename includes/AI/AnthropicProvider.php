@@ -35,6 +35,25 @@ class AnthropicProvider extends AbstractProvider {
 	private const FALLBACK_MODELS = array( 'claude-fable-5', 'claude-mythos-5', 'claude-opus-5', 'claude-sonnet-5-5' );
 
 	/**
+	 * Models of the account.
+	 *
+	 * @return string[]
+	 */
+	public function list_models(): array {
+		$this->require_api_key();
+
+		$data = $this->get_json(
+			'https://api.anthropic.com/v1/models?limit=100',
+			array(
+				'x-api-key'         => $this->api_key,
+				'anthropic-version' => self::API_VERSION,
+			)
+		);
+
+		return array_values( array_filter( array_column( (array) ( $data['data'] ?? array() ), 'id' ), 'is_string' ) );
+	}
+
+	/**
 	 * Get provider identifier.
 	 *
 	 * @return string

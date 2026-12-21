@@ -23,6 +23,26 @@ class GeminiProvider extends AbstractProvider {
 	private const API_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 
 	/**
+	 * Models that can generate content.
+	 *
+	 * @return string[]
+	 */
+	public function list_models(): array {
+		$this->require_api_key();
+
+		$data   = $this->get_json( 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', array( 'x-goog-api-key' => $this->api_key ) );
+		$models = array();
+
+		foreach ( (array) ( $data['models'] ?? array() ) as $model ) {
+			if ( is_array( $model ) && is_string( $model['name'] ?? null ) && in_array( 'generateContent', (array) ( $model['supportedGenerationMethods'] ?? array() ), true ) ) {
+				$models[] = preg_replace( '#^models/#', '', $model['name'] );
+			}
+		}
+
+		return $models;
+	}
+
+	/**
 	 * Get provider identifier.
 	 *
 	 * @return string
