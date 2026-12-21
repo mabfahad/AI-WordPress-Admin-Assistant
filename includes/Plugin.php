@@ -28,6 +28,12 @@ class Plugin {
 	public const SETTINGS_SLUG = 'ai-admin-assistant-settings';
 
 	/**
+	 * Capability to use the assistant. Never stored on roles: it is granted
+	 * at runtime to administrators and to the roles chosen in the settings.
+	 */
+	public const USE_CAPABILITY = 'use_ai_admin_assistant';
+
+	/**
 	 * Settings.
 	 *
 	 * @var Settings
@@ -46,9 +52,35 @@ class Plugin {
 		/**
 		 * Filters the capability required to use the AI assistant.
 		 *
-		 * @param string $capability Capability. Default manage_options.
+		 * @param string $capability Capability. Default use_ai_admin_assistant, which
+		 *                           administrators and the roles chosen in the settings have.
 		 */
-		return (string) apply_filters( 'ai_admin_assistant_capability', 'manage_options' );
+		return (string) apply_filters( 'ai_admin_assistant_capability', self::USE_CAPABILITY );
+	}
+
+	/**
+	 * Grant the use capability to administrators and the allowed roles.
+	 *
+	 * @param array    $allcaps Capabilities the user has.
+	 * @param string[] $caps    Capabilities being checked.
+	 * @param array    $args    Arguments of the check.
+	 * @param \WP_User $user    User.
+	 *
+	 * @return array
+	 */
+	public function grant_use_capability( array $allcaps, array $caps, array $args, $user ): array {
+		if ( ! in_array( self::USE_CAPABILITY, $caps, true ) ) {
+			return $allcaps;
+		}
+
+		$allowed = ! empty( $allcaps['manage_options'] )
+			|| ( $user instanceof \WP_User && array_intersect( (array) $user->roles, $this->settings->get_roles() ) );
+
+		if ( $allowed ) {
+			$allcaps[ self::USE_CAPABILITY ] = true;
+		}
+
+		return $allcaps;
 	}
 
 	/**
@@ -64,6 +96,7 @@ class Plugin {
 		$admin_menu    = new AdminMenu( $this->settings, $settings_page, $openrouter );
 
 		$openrouter->register();
+		add_filter( 'user_has_cap', array( $this, 'grant_use_capability' ), 10, 4 );
 		( new Privacy() )->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );

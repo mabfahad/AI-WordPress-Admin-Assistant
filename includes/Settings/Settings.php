@@ -57,6 +57,7 @@ class Settings {
 			'openrouter_api_key' => '',
 			'openrouter_model'   => OpenRouterProvider::DEFAULT_MODEL,
 			'temperature'        => '',
+			'roles'              => array(),
 		);
 	}
 
@@ -180,6 +181,15 @@ class Settings {
 		$temperature = $this->get( 'temperature', '' );
 
 		return ( '' === $temperature || null === $temperature ) ? null : (float) $temperature;
+	}
+
+	/**
+	 * Roles, besides administrators, that may use the assistant.
+	 *
+	 * @return string[] Role slugs.
+	 */
+	public function get_roles(): array {
+		return array_values( array_filter( (array) $this->get( 'roles', array() ), 'is_string' ) );
 	}
 
 	/**

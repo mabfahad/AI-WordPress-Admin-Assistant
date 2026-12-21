@@ -126,6 +126,15 @@ final class SettingsTest extends TestCase {
 		$this->assertSame( '', $page->sanitize( array( 'temperature' => '' ) )['temperature'] );
 	}
 
+	public function test_sanitize_keeps_only_assignable_roles(): void {
+		$page   = new SettingsPage( new Settings() );
+		$output = $page->sanitize( array( 'roles' => array( 'editor', 'administrator', 'made_up', array( 'x' ), 'Shop_Manager' ) ) );
+
+		$this->assertSame( array( 'editor', 'shop_manager' ), $output['roles'] );
+		$this->assertSame( array(), $page->sanitize( array() )['roles'], 'No boxes ticked means no extra roles.' );
+		$this->assertSame( $output, $page->sanitize( $output ), 'Sanitizing twice changes nothing.' );
+	}
+
 	public function test_sanitize_accepts_non_array_input(): void {
 		$output = ( new SettingsPage( new Settings() ) )->sanitize( null );
 

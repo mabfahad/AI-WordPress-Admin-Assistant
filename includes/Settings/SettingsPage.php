@@ -93,6 +93,9 @@ class SettingsPage {
 			? ''
 			: (string) max( 0, min( 2, round( (float) $temperature, 2 ) ) );
 
+		$roles           = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
+		$output['roles'] = array_values( array_intersect( $roles, array_keys( $this->assignable_roles() ) ) );
+
 		return $output;
 	}
 
@@ -158,6 +161,28 @@ class SettingsPage {
 							</p>
 						</td>
 					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Who can use the assistant', 'ai-admin-assistant' ); ?></th>
+						<td>
+							<fieldset>
+								<legend class="screen-reader-text"><?php esc_html_e( 'Roles that can use the assistant', 'ai-admin-assistant' ); ?></legend>
+								<?php foreach ( $this->assignable_roles() as $role => $name ) : ?>
+									<label>
+										<input
+											type="checkbox"
+											name="<?php echo esc_attr( Settings::OPTION_NAME ); ?>[roles][]"
+											value="<?php echo esc_attr( $role ); ?>"
+											<?php checked( in_array( $role, $settings['roles'], true ) ); ?>
+										/>
+										<?php echo esc_html( $name ); ?>
+									</label><br />
+								<?php endforeach; ?>
+							</fieldset>
+							<p class="description">
+								<?php esc_html_e( 'Administrators can always use it. Each tool still checks its own capability, so for example an editor is never told about plugin updates and a shop manager only sees store data their role can see.', 'ai-admin-assistant' ); ?>
+							</p>
+						</td>
+					</tr>
 				</table>
 
 				<?php submit_button(); ?>
@@ -166,6 +191,23 @@ class SettingsPage {
 			<?php $this->render_more_tools(); ?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Roles that can be given access: every role except administrator.
+	 *
+	 * @return array<string, string> Role slug => translated name.
+	 */
+	private function assignable_roles(): array {
+		$roles = array();
+
+		foreach ( wp_roles()->get_names() as $role => $name ) {
+			if ( 'administrator' !== $role ) {
+				$roles[ $role ] = translate_user_role( $name );
+			}
+		}
+
+		return $roles;
 	}
 
 	/**

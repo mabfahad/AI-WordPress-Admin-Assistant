@@ -131,6 +131,22 @@ function home_url( $path = '' ) {
 	return 'https://example.test' . $path;
 }
 
+function wp_roles() {
+	return new class() {
+		public function get_names() {
+			return array(
+				'administrator' => 'Administrator',
+				'editor'        => 'Editor',
+				'shop_manager'  => 'Shop manager',
+			);
+		}
+	};
+}
+
+function translate_user_role( $name ) {
+	return $name;
+}
+
 function get_user_locale( $user = 0 ) {
 	return 'de_DE';
 }
