@@ -32,6 +32,12 @@ class Settings {
 	public const OPTION_NAME = 'ai_admin_assistant_settings';
 
 	/**
+	 * Provider used until an administrator picks one. OpenRouter connects in
+	 * one click, so it is the easiest way to start.
+	 */
+	public const DEFAULT_PROVIDER = 'openrouter';
+
+	/**
 	 * Get the default settings.
 	 *
 	 * Temperature is empty by default, meaning the provider's own default is
@@ -41,7 +47,7 @@ class Settings {
 	 */
 	public static function defaults(): array {
 		return array(
-			'provider'           => 'openai',
+			'provider'           => self::DEFAULT_PROVIDER,
 			'openai_api_key'     => '',
 			'openai_model'       => OpenAIProvider::DEFAULT_MODEL,
 			'anthropic_api_key'  => '',
@@ -108,9 +114,9 @@ class Settings {
 	 * @return string
 	 */
 	public function get_provider(): string {
-		$provider = (string) $this->get( 'provider', 'openai' );
+		$provider = (string) $this->get( 'provider', self::DEFAULT_PROVIDER );
 
-		return array_key_exists( $provider, $this->get_providers() ) ? $provider : 'openai';
+		return array_key_exists( $provider, $this->get_providers() ) ? $provider : self::DEFAULT_PROVIDER;
 	}
 
 	/**

@@ -33,6 +33,11 @@ class OpenRouterConnect {
 	 */
 	public const RESULT_ARG = 'ai_admin_assistant_openrouter';
 
+	/**
+	 * Value of the return_to argument that sends the user back to the chat.
+	 */
+	public const RETURN_TO_CHAT = 'chat';
+
 	public const KEY_INFO_TRANSIENT = 'ai_admin_assistant_openrouter_key_info';
 
 	private const AUTH_URL          = 'https://openrouter.ai/auth';
@@ -64,10 +69,18 @@ class OpenRouterConnect {
 	/**
 	 * URL of the Connect button.
 	 *
+	 * @param string $return_to Where to land after connecting: 'chat', or empty for the settings page.
+	 *
 	 * @return string
 	 */
-	public function connect_url(): string {
-		return wp_nonce_url( admin_url( 'admin-post.php?action=' . self::CONNECT_ACTION ), self::CONNECT_ACTION );
+	public function connect_url( string $return_to = '' ): string {
+		$url = admin_url( 'admin-post.php?action=' . self::CONNECT_ACTION );
+
+		if ( self::RETURN_TO_CHAT === $return_to ) {
+			$url = add_query_arg( 'return_to', self::RETURN_TO_CHAT, $url );
+		}
+
+		return wp_nonce_url( $url, self::CONNECT_ACTION );
 	}
 
 	/**
@@ -93,17 +106,20 @@ class OpenRouterConnect {
 	/**
 	 * Start the flow for the current user and return the OpenRouter URL.
 	 *
+	 * @param string $return_to Where to land after connecting ('chat' or empty).
+	 *
 	 * @return string Authorization URL.
 	 */
-	public function begin(): string {
+	public function begin( string $return_to = '' ): string {
 		$verifier = self::base64url( random_bytes( 32 ) );
 		$state    = wp_generate_password( 32, false );
 
 		set_transient(
 			self::PKCE_TRANSIENT . get_current_user_id(),
 			array(
-				'verifier' => $verifier,
-				'state'    => $state,
+				'verifier'  => $verifier,
+				'state'     => $state,
+				'return_to' => self::RETURN_TO_CHAT === $return_to ? self::RETURN_TO_CHAT : '',
 			),
 			self::PKCE_LIFETIME
 		);
@@ -252,8 +268,11 @@ class OpenRouterConnect {
 	public function handle_connect(): void {
 		$this->authorize( self::CONNECT_ACTION );
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified in authorize(); only a fixed value is accepted.
+		$return_to = isset( $_GET['return_to'] ) ? sanitize_key( wp_unslash( $_GET['return_to'] ) ) : '';
+
 		add_filter( 'allowed_redirect_hosts', array( $this, 'allow_openrouter_host' ) );
-		wp_safe_redirect( $this->begin() );
+		wp_safe_redirect( $this->begin( $return_to ) );
 		exit;
 	}
 
@@ -270,7 +289,12 @@ class OpenRouterConnect {
 		$state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$this->back_to_settings( $this->complete( $code, $state ) );
+		// Read before complete(), which consumes the pending request.
+		$pending = get_transient( self::PKCE_TRANSIENT . get_current_user_id() );
+		$result  = $this->complete( $code, $state );
+		$to_chat = 'connected' === $result && is_array( $pending ) && self::RETURN_TO_CHAT === ( $pending['return_to'] ?? '' );
+
+		$this->redirect_with_result( $result, $to_chat ? \AIAdminAssistant\Plugin::MENU_SLUG : \AIAdminAssistant\Plugin::SETTINGS_SLUG );
 	}
 
 	/**
@@ -281,7 +305,7 @@ class OpenRouterConnect {
 	public function handle_disconnect(): void {
 		$this->authorize( self::DISCONNECT_ACTION );
 		$this->disconnect();
-		$this->back_to_settings( 'disconnected' );
+		$this->redirect_with_result( 'disconnected' );
 	}
 
 	/**
@@ -329,17 +353,18 @@ class OpenRouterConnect {
 	}
 
 	/**
-	 * Redirect to the settings page with a result code.
+	 * Redirect to a plugin screen with a result code.
 	 *
 	 * @param string $result Result code.
+	 * @param string $page   Admin page slug. Defaults to the settings page.
 	 *
 	 * @return void
 	 */
-	private function back_to_settings( string $result ): void {
+	private function redirect_with_result( string $result, string $page = \AIAdminAssistant\Plugin::SETTINGS_SLUG ): void {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'page'           => \AIAdminAssistant\Plugin::SETTINGS_SLUG,
+					'page'           => $page,
 					self::RESULT_ARG => $result,
 				),
 				admin_url( 'admin.php' )

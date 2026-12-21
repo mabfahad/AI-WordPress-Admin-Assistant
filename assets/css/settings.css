@@ -78,6 +78,14 @@
 	background: #00a32a;
 }
 
+.aiaa-status--warn {
+	color: #996800;
+}
+
+.aiaa-status--warn::before {
+	background: #dba617;
+}
+
 .aiaa-provider__description {
 	margin: 0;
 	color: #50575e;

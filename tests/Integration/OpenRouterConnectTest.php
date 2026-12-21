@@ -100,6 +100,22 @@ final class OpenRouterConnectTest extends IntegrationTestCase {
 		$this->assertSame( 1, wp_verify_nonce( $callback['_wpnonce'], OpenRouterConnect::CALLBACK_ACTION ) );
 	}
 
+	public function test_connect_url_can_return_to_the_chat(): void {
+		$this->assertStringNotContainsString( 'return_to', $this->connect->connect_url() );
+		$this->assertStringContainsString( 'return_to=chat', $this->connect->connect_url( OpenRouterConnect::RETURN_TO_CHAT ) );
+		$this->assertStringNotContainsString( 'return_to', $this->connect->connect_url( 'evil' ) );
+	}
+
+	public function test_begin_remembers_only_a_known_return_target(): void {
+		$transient = 'ai_admin_assistant_openrouter_pkce_' . get_current_user_id();
+
+		$this->connect->begin( OpenRouterConnect::RETURN_TO_CHAT );
+		$this->assertSame( 'chat', get_transient( $transient )['return_to'] );
+
+		$this->connect->begin( 'https://evil.example' );
+		$this->assertSame( '', get_transient( $transient )['return_to'] );
+	}
+
 	public function test_successful_exchange_stores_key_and_activates_openrouter(): void {
 		$query = $this->begin();
 		$this->mock_exchange( 200, array( 'key' => 'sk-or-v1-test' ) );

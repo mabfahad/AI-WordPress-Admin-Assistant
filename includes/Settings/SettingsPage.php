@@ -62,7 +62,7 @@ class SettingsPage {
 		$output  = array();
 
 		$provider           = sanitize_key( $input['provider'] ?? $current['provider'] );
-		$output['provider'] = array_key_exists( $provider, $this->settings->get_providers() ) ? $provider : 'openai';
+		$output['provider'] = array_key_exists( $provider, $this->settings->get_providers() ) ? $provider : Settings::DEFAULT_PROVIDER;
 
 		foreach ( array_keys( $this->settings->get_providers() ) as $id ) {
 			$key_field   = $id . '_api_key';
@@ -250,14 +250,15 @@ class SettingsPage {
 		$classes     = 'aiaa-provider aiaa-provider--' . $id . ( $active ? ' is-active' : '' ) . ( $connected ? ' is-connected' : '' );
 		$status_text = $connected
 			? ( $constant ? __( 'Key in wp-config.php', 'ai-admin-assistant' ) : ( $is_oauth ? __( 'Connected', 'ai-admin-assistant' ) : __( 'Key saved', 'ai-admin-assistant' ) ) )
-			: __( 'Not connected', 'ai-admin-assistant' );
+			: ( $active ? __( 'Selected, but not connected yet', 'ai-admin-assistant' ) : __( 'Not connected', 'ai-admin-assistant' ) );
+		$status_mod  = $connected ? 'on' : ( $active ? 'warn' : 'off' );
 		?>
 		<div class="<?php echo esc_attr( $classes ); ?>">
 			<div class="aiaa-provider__header">
 				<span class="aiaa-provider__icon" aria-hidden="true"><?php echo esc_html( $details['icon'] ); ?></span>
 				<div class="aiaa-provider__title">
 					<h3><?php echo esc_html( $label ); ?></h3>
-					<span class="aiaa-status <?php echo esc_attr( $connected ? 'aiaa-status--on' : 'aiaa-status--off' ); ?>">
+					<span class="aiaa-status aiaa-status--<?php echo esc_attr( $status_mod ); ?>">
 						<?php echo esc_html( $status_text ); ?>
 					</span>
 				</div>

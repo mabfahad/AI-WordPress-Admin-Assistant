@@ -21,7 +21,7 @@ final class SettingsTest extends TestCase {
 	public function test_defaults(): void {
 		$settings = new Settings();
 
-		$this->assertSame( 'openai', $settings->get_provider() );
+		$this->assertSame( 'openrouter', $settings->get_provider() );
 		$this->assertSame( OpenAIProvider::DEFAULT_MODEL, $settings->get_model( 'openai' ) );
 		$this->assertNull( $settings->get_temperature() );
 		$this->assertFalse( $settings->is_configured() );
@@ -29,7 +29,7 @@ final class SettingsTest extends TestCase {
 
 	public function test_invalid_stored_provider_falls_back(): void {
 		$this->store( array( 'provider' => 'evil' ) );
-		$this->assertSame( 'openai', ( new Settings() )->get_provider() );
+		$this->assertSame( 'openrouter', ( new Settings() )->get_provider() );
 	}
 
 	public function test_factory_builds_selected_provider_with_options(): void {
@@ -117,7 +117,7 @@ final class SettingsTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( 'openai', $output['provider'] );
+		$this->assertSame( 'openrouter', $output['provider'] );
 		$this->assertSame( 'gpt-6', $output['openai_model'] );
 		$this->assertSame( GeminiProvider::DEFAULT_MODEL, $output['gemini_model'] );
 		$this->assertSame( '2', $output['temperature'] );
@@ -129,6 +129,6 @@ final class SettingsTest extends TestCase {
 	public function test_sanitize_accepts_non_array_input(): void {
 		$output = ( new SettingsPage( new Settings() ) )->sanitize( null );
 
-		$this->assertSame( 'openai', $output['provider'] );
+		$this->assertSame( 'openrouter', $output['provider'] );
 	}
 }

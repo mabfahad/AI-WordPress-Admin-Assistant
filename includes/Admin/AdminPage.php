@@ -49,21 +49,38 @@ class AdminPage {
 				<h1><?php esc_html_e( 'AI Assistant', 'ai-admin-assistant' ); ?></h1>
 				<p>
 					<?php
-					printf(
-						/* translators: 1: provider name, 2: model name. */
-						esc_html__( 'Ask questions about your site. Using %1$s (%2$s). The assistant can read site data but cannot change anything.', 'ai-admin-assistant' ),
-						esc_html( $providers[ $provider ] ?? $provider ),
-						esc_html( $this->settings->get_model( $provider ) )
-					);
+					if ( $configured ) {
+						printf(
+							/* translators: 1: provider name, 2: model name. */
+							esc_html__( 'Ask questions about your site. Using %1$s (%2$s). The assistant can read site data but cannot change anything.', 'ai-admin-assistant' ),
+							esc_html( $providers[ $provider ] ?? $provider ),
+							esc_html( $this->settings->get_model( $provider ) )
+						);
+					} else {
+						esc_html_e( 'Ask questions about your site. The assistant can read site data but cannot change anything.', 'ai-admin-assistant' );
+					}
 					?>
 				</p>
 			</div>
 
+			<?php $this->render_connect_result(); ?>
+
 			<?php if ( ! $configured ) : ?>
 				<div class="notice notice-warning inline">
-					<p>
-						<?php
-						if ( current_user_can( 'manage_options' ) ) {
+					<?php if ( ! current_user_can( 'manage_options' ) ) : ?>
+						<p><?php esc_html_e( 'The AI assistant has not been set up yet. Ask an administrator to connect an AI provider.', 'ai-admin-assistant' ); ?></p>
+					<?php elseif ( 'openrouter' === $provider && null !== $this->openrouter ) : ?>
+						<p><?php esc_html_e( 'Connect an AI provider to start chatting. OpenRouter takes one click: sign in, click Authorize, and you are back here ready to go.', 'ai-admin-assistant' ); ?></p>
+						<p>
+							<a class="button button-primary aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url( OpenRouterConnect::RETURN_TO_CHAT ) ); ?>">
+								<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
+								<?php esc_html_e( 'Connect with OpenRouter', 'ai-admin-assistant' ); ?>
+							</a>
+							<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::SETTINGS_SLUG ) ); ?>"><?php esc_html_e( 'Use another provider', 'ai-admin-assistant' ); ?></a>
+						</p>
+					<?php else : ?>
+						<p>
+							<?php
 							printf(
 								wp_kses(
 									/* translators: 1: provider name, 2: settings page URL. */
@@ -73,18 +90,7 @@ class AdminPage {
 								esc_html( $providers[ $provider ] ?? $provider ),
 								esc_url( admin_url( 'admin.php?page=' . Plugin::SETTINGS_SLUG ) )
 							);
-						} else {
-							esc_html_e( 'The AI assistant has not been set up yet. Ask an administrator to add an API key.', 'ai-admin-assistant' );
-						}
-						?>
-					</p>
-					<?php if ( null !== $this->openrouter && current_user_can( 'manage_options' ) ) : ?>
-						<p>
-							<a class="button button-primary aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
-								<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
-								<?php esc_html_e( 'Connect with OpenRouter', 'ai-admin-assistant' ); ?>
-							</a>
-							<span class="description"><?php esc_html_e( 'One click, no key to copy.', 'ai-admin-assistant' ); ?></span>
+							?>
 						</p>
 					<?php endif; ?>
 				</div>
@@ -139,5 +145,28 @@ class AdminPage {
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Confirm a connection made from this screen.
+	 *
+	 * @return void
+	 */
+	private function render_connect_result(): void {
+		// Display only: compared with a fixed value.
+		$result = isset( $_GET[ OpenRouterConnect::RESULT_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ OpenRouterConnect::RESULT_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( 'connected' !== $result ) {
+			return;
+		}
+
+		wp_admin_notice(
+			OpenRouterConnect::result_messages()['connected'][1],
+			array(
+				'type'               => 'success',
+				'dismissible'        => true,
+				'additional_classes' => array( 'inline' ),
+			)
+		);
 	}
 }
