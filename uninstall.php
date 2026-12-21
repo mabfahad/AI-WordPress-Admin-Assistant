@@ -7,12 +7,35 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
+/**
+ * Delete the settings and the plugin's transients (rate-limit counters,
+ * pending OpenRouter connections, cached key usage) for the current site.
+ *
+ * @return void
+ */
+function ai_admin_assistant_uninstall_site(): void {
+	global $wpdb;
+
+	delete_option( 'ai_admin_assistant_settings' );
+
+	// Transients have no "delete by prefix" API. With an object cache they
+	// expire on their own within an hour.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( '_transient_ai_admin_assistant_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_ai_admin_assistant_' ) . '%'
+		)
+	);
+}
+
 if ( is_multisite() ) {
 	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $ai_admin_assistant_site_id ) {
 		switch_to_blog( $ai_admin_assistant_site_id );
-		delete_option( 'ai_admin_assistant_settings' );
+		ai_admin_assistant_uninstall_site();
 		restore_current_blog();
 	}
 } else {
-	delete_option( 'ai_admin_assistant_settings' );
+	ai_admin_assistant_uninstall_site();
 }

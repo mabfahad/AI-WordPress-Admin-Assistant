@@ -80,6 +80,31 @@ final class RestEndpointTest extends IntegrationTestCase {
 		$this->assertSame( array(), $this->sent );
 	}
 
+	public function test_rate_limit_returns_429_before_calling_the_provider(): void {
+		$user_id = $this->act_as( 'administrator' );
+		$limit   = static fn() => 1;
+		add_filter( 'ai_admin_assistant_rate_limit', $limit );
+		set_transient(
+			'ai_admin_assistant_rate_' . $user_id,
+			array(
+				'start' => time(),
+				'count' => 1,
+			),
+			HOUR_IN_SECONDS
+		);
+
+		try {
+			$response = $this->request( array( 'message' => 'Hi' ) );
+		} finally {
+			remove_filter( 'ai_admin_assistant_rate_limit', $limit );
+			delete_transient( 'ai_admin_assistant_rate_' . $user_id );
+		}
+
+		$this->assertSame( 429, $response->get_status() );
+		$this->assertStringContainsString( 'hourly limit', $response->get_data()['message'] );
+		$this->assertSame( array(), $this->sent );
+	}
+
 	public function test_rejects_invalid_input(): void {
 		$this->act_as( 'administrator' );
 

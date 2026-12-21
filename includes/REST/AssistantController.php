@@ -31,12 +31,21 @@ class AssistantController {
 	public const MAX_MESSAGE_LENGTH = 4000;
 
 	/**
+	 * Rate limiter.
+	 *
+	 * @var RateLimiter
+	 */
+	private RateLimiter $rate_limiter;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param \Closure $orchestrator_factory Returns an AIOrchestrator. Built per request
-	 *                                       so the provider is only created when used.
+	 * @param \Closure         $orchestrator_factory Returns an AIOrchestrator. Built per request
+	 *                                              so the provider is only created when used.
+	 * @param RateLimiter|null $rate_limiter         Per-user request limit.
 	 */
-	public function __construct( private readonly \Closure $orchestrator_factory ) {
+	public function __construct( private readonly \Closure $orchestrator_factory, ?RateLimiter $rate_limiter = null ) {
+		$this->rate_limiter = $rate_limiter ?? new RateLimiter();
 	}
 
 	/**
@@ -140,6 +149,28 @@ class AssistantController {
 	 * @throws ProviderException Caught here and returned as a 502 error.
 	 */
 	public function chat( WP_REST_Request $request ) {
+		$retry_after = $this->rate_limiter->hit( get_current_user_id() );
+
+		if ( $retry_after > 0 ) {
+			return new WP_Error(
+				'ai_admin_assistant_rate_limited',
+				sprintf(
+					/* translators: %d: minutes until more questions can be sent. */
+					_n(
+						'You have reached the hourly limit for questions. Please try again in %d minute.',
+						'You have reached the hourly limit for questions. Please try again in %d minutes.',
+						(int) ceil( $retry_after / MINUTE_IN_SECONDS ),
+						'ai-admin-assistant'
+					),
+					(int) ceil( $retry_after / MINUTE_IN_SECONDS )
+				),
+				array(
+					'status'      => 429,
+					'retry_after' => $retry_after,
+				)
+			);
+		}
+
 		$history = array();
 
 		foreach ( (array) $request->get_param( 'history' ) as $entry ) {
