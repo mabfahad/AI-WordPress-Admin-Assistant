@@ -269,11 +269,12 @@ class AssistantController {
 	 * @return void
 	 */
 	private function start_stream(): void {
-		// Compression and buffering would hold progress lines back until the end.
-		ini_set( 'zlib.output_compression', '0' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Needed to stream; reset at the end of the request.
-
-		while ( ob_get_level() > 0 ) {
-			ob_end_flush();
+		// Output buffers would hold progress lines back until the end. PHP's own
+		// compression buffer cannot be removed; then progress arrives with the answer.
+		if ( ! ini_get( 'zlib.output_compression' ) ) {
+			while ( ob_get_level() > 0 ) {
+				ob_end_flush();
+			}
 		}
 
 		status_header( 200 );

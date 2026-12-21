@@ -4,7 +4,7 @@ Tags: ai, assistant, chatgpt, claude, openrouter
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,9 @@ Ask an AI assistant questions about your WordPress site. It looks up real site d
 
 == Description ==
 
-AI Admin Assistant adds a chat screen to the WordPress admin. Ask in plain language and the assistant fetches the facts it needs from your site before answering, instead of guessing.
+AI Admin Assistant adds a chat to the WordPress admin. Ask in plain language and the assistant fetches the facts it needs from your site before answering, instead of guessing.
+
+Open it from its own screen, or from any admin screen with the **AI Assistant** toolbar item or the command palette (Ctrl/Cmd+K). While it works you see what it is looking up, and your conversations are saved so you can come back to them.
 
 Examples:
 
@@ -20,6 +22,9 @@ Examples:
 * "How many draft posts do I have, and what are the five newest?"
 * "Are there comments waiting for moderation?"
 * "What PHP and WordPress versions is this site running?"
+* "Are there Site Health issues I should fix?"
+* "Were there any PHP errors recently?"
+* "Which posts are missing a meta description?" (Yoast SEO or Rank Math)
 * "How much revenue did the store make in the last 7 days?" (WooCommerce)
 
 **Providers**
@@ -40,25 +45,40 @@ Built-in tools:
 * Pending core, plugin, theme and translation updates
 * Users (counts per role, lists; e-mail addresses are never sent)
 * Comments (moderation counts, recent comments; commenter e-mail and IP are never sent)
+* Site Health issues
+* The newest lines of the PHP error log, with paths, e-mail and IP addresses hidden (administrators)
+* Scheduled events (WP-Cron), with overdue ones flagged (administrators)
+* SEO overview for Yoast SEO or Rank Math: missing meta descriptions and focus keywords, noindex
 * WooCommerce, when active: store stats and revenue, orders (no customer personal details), products and stock
+
+**Who can use it**
+
+Administrators always can. On the settings page you can also allow other roles, such as Editor or Shop Manager. The assistant still only uses the tools each user is allowed to use.
+
+**Activity log**
+
+AI Assistant → Activity lists every tool the assistant ran, who asked, and the arguments the model chose.
 
 **For developers**
 
 * `ai_admin_assistant_register_tools` action: register your own tools (implement `AIAdminAssistant\Tools\ToolInterface`).
-* `ai_admin_assistant_capability` filter: who may use the assistant (default `manage_options`).
+* `ai_admin_assistant_capability` filter: the capability needed to use the assistant (default `use_ai_admin_assistant`, granted to administrators and the roles chosen in the settings).
 * `ai_admin_assistant_system_prompt` filter: change the system prompt.
 * `ai_admin_assistant_provider` filter: supply a custom provider.
 * `ai_admin_assistant_max_tool_iterations` filter: limit tool rounds per reply (default 5).
 * `ai_admin_assistant_http_timeout` filter: provider request timeout in seconds (default 120).
-* `ai_admin_assistant_tool_executed` action: fires after each tool runs, for logging.
+* `ai_admin_assistant_tool_started`, `ai_admin_assistant_tool_executed` and `ai_admin_assistant_tool_failed` actions: fire around each tool call.
 * `ai_admin_assistant_suggestions` filter: the example questions on the chat screen.
 * `ai_admin_assistant_rate_limit` filter: questions per user per hour (default 60, 0 for no limit).
+* `ai_admin_assistant_save_conversations` filter: return false to stop saving conversations.
+* `ai_admin_assistant_retention_days` filter: days to keep conversations and the activity log (default: the setting, 90).
+* `ai_admin_assistant_show_panel` filter: return false to hide the assistant panel on a screen.
 
 == External services ==
 
 This plugin sends data to one third-party AI service: the provider you select on the settings page. Nothing is sent until an administrator adds an API key and a user sends a message.
 
-When a user sends a message, the plugin sends that message, the earlier messages of the same conversation, a short system prompt (site name, home URL, date and the user's admin language) and the definitions of the tools the user may use. When the model asks for site data, the plugin runs the matching read-only tool and sends its output (for example plugin names and versions, post titles, user and commenter names, order totals) back to the same provider. Requests are sent only from the admin chat screen, and from the settings screen when an administrator clicks Test connection, which sends one short fixed prompt and no site data.
+When a user sends a message, the plugin sends that message, the earlier messages of the same conversation, a short system prompt (site name, home URL, date, the user's admin language and, when asked from the panel, the title and address of the current admin screen) and the definitions of the tools the user may use. When the model asks for site data, the plugin runs the matching read-only tool and sends its output (for example plugin names and versions, post titles, user and commenter names, order totals) back to the same provider. Requests are sent only when a user asks the assistant something in the admin, and from the settings screen when an administrator clicks Test connection, which sends one short fixed prompt and no site data, or opens a Model field, which loads the provider's list of models and sends no site data.
 
 * **OpenAI** (when OpenAI is selected): requests go to `https://api.openai.com/v1/responses`. [Terms of use](https://openai.com/policies/terms-of-use/), [Privacy policy](https://openai.com/policies/privacy-policy/).
 * **Anthropic** (when Anthropic is selected): requests go to `https://api.anthropic.com/v1/messages`. [Commercial terms](https://www.anthropic.com/legal/commercial-terms), [Privacy policy](https://www.anthropic.com/legal/privacy).
@@ -86,15 +106,15 @@ No. All tools are read-only. If you ask for a change, it explains how to make it
 
 = Who can use it? =
 
-Administrators (users with `manage_options`) by default. Use the `ai_admin_assistant_capability` filter to allow other roles; each tool still checks its own capability.
+Administrators, plus any roles you tick under "Who can use the assistant" in the settings. Each tool still checks its own capability, so an editor never sees plugin or user data.
 
-= Where is the conversation stored? =
+= Where are conversations stored? =
 
-In the browser's session storage for the current tab, per user. It is not saved in the WordPress database, and it is removed when the tab is closed or the user logs out. Your AI provider's own data retention applies to what is sent to it.
+In your WordPress database, per user. Each user only sees their own. They are deleted after the number of days set under "Keep history for" (90 by default), when the user deletes them, or when the user account is deleted. The `ai_admin_assistant_save_conversations` filter turns saving off. Your AI provider's own data retention applies to what is sent to it.
 
 = Is it GDPR-friendly? =
 
-The plugin stores no personal data in the database; the only per-user data is an hourly question counter that expires on its own. E-mail addresses, IP addresses and customer contact details are never sent to the AI provider. It adds suggested text to Settings > Privacy > Policy Guide describing what is sent, so you can add it to your privacy policy. You remain responsible for having an agreement with the AI provider you choose.
+The plugin stores each staff user's conversations and a log of the tools that ran for them, and deletes both after the retention period you set. Both are included in Tools > Export Personal Data and Erase Personal Data, and are deleted with the user account. E-mail addresses, IP addresses and customer contact details are never sent to the AI provider. The plugin adds suggested text to Settings > Privacy > Policy Guide describing what is sent and stored, so you can add it to your privacy policy. You remain responsible for having an agreement with the AI provider you choose.
 
 = Is there a usage limit? =
 
@@ -105,6 +125,17 @@ Each user can send 60 questions an hour by default, to protect your AI provider 
 The defaults are current general-purpose models. You can enter any model ID your provider account supports. If a model rejects a custom temperature, leave the Temperature setting empty.
 
 == Changelog ==
+
+= 1.2.0 =
+* Open the assistant from any admin screen: toolbar item, command palette (Ctrl/Cmd+K) and a panel beside the screen. It knows which screen you asked from.
+* Conversations are saved and listed beside the chat, to reopen or delete.
+* Shows what the assistant is looking up while it works.
+* New tools: Site Health, PHP error log, scheduled events and SEO overview (Yoast SEO, Rank Math).
+* Activity screen listing every tool the assistant ran.
+* Choose which roles can use the assistant.
+* Model fields suggest the models your provider offers.
+* "Keep history for" setting; conversations and activity are included in personal data export and erasure.
+* Long conversations no longer fail after 25 questions.
 
 = 1.1.0 =
 * New installs start with OpenRouter, and the chat screen shows one clear way to connect. Connecting from the chat returns to the chat.
@@ -127,6 +158,9 @@ The defaults are current general-purpose models. You can enter any model ID your
 * Uninstall removes the plugin's settings.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+The assistant on every admin screen, saved conversations, live progress, four new tools, an activity log and role access. Conversations are now stored on your site; review the updated privacy policy text.
 
 = 1.1.0 =
 Clickable example questions, Test connection, copy and retry in the chat, an hourly question limit and privacy policy text.
