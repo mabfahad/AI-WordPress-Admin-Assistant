@@ -164,6 +164,91 @@ final class ToolsTest extends IntegrationTestCase {
 		$this->assertIsArray( $updates['plugin_updates'] );
 	}
 
+	public function test_site_health_reports_issues_as_plain_text(): void {
+		$this->act_as( 'administrator' );
+
+		$result = $this->registry->execute( 'get_site_health' );
+
+		$this->assertIsArray( $result['checks'] );
+		foreach ( $result['checks'] as $check ) {
+			$this->assertContains( $check['status'], array( 'critical', 'recommended' ) );
+			$this->assertStringNotContainsString( '<', $check['description'] );
+			$this->assertStringNotContainsString( '&#', $check['description'] );
+		}
+	}
+
+	public function test_error_log_reports_state_and_redacts(): void {
+		$this->act_as( 'administrator' );
+
+		$result = $this->registry->execute( 'get_error_log', array( 'lines' => 5 ) );
+
+		$this->assertIsBool( $result['found'] );
+		if ( $result['found'] ) {
+			$this->assertLessThanOrEqual( 5, count( $result['lines'] ) );
+			$this->assertStringNotContainsString( untrailingslashit( ABSPATH ), implode( "\n", $result['lines'] ) );
+		}
+
+		$redact = new \ReflectionMethod( \AIAdminAssistant\Tools\GetErrorLogTool::class, 'redact' );
+		$line   = $redact->invoke( new \AIAdminAssistant\Tools\GetErrorLogTool(), 'Login failed for jane@example.com from 203.0.113.7 in ' . ABSPATH . 'wp-login.php' );
+
+		$this->assertSame( 'Login failed for [email] from [ip] in /wp-login.php', $line );
+	}
+
+	public function test_cron_flags_overdue_events_without_arguments(): void {
+		$this->act_as( 'administrator' );
+		$args = array( 'jane@example.com' );
+		wp_schedule_single_event( time() - HOUR_IN_SECONDS, 'aiaa_test_overdue_event', $args );
+
+		try {
+			$result = $this->registry->execute(
+				'get_cron_events',
+				array(
+					'search'       => 'aiaa_test_overdue',
+					'overdue_only' => true,
+				)
+			);
+		} finally {
+			wp_clear_scheduled_hook( 'aiaa_test_overdue_event', $args );
+		}
+
+		$this->assertCount( 1, $result['events'] );
+		$this->assertTrue( $result['events'][0]['overdue'] );
+		$this->assertSame( 1, $result['events'][0]['argument_count'] );
+		$this->assertStringNotContainsString( 'jane@example.com', wp_json_encode( $result ) );
+	}
+
+	public function test_seo_overview(): void {
+		$this->act_as( 'administrator' );
+
+		$this->post_ids[] = wp_insert_post(
+			array(
+				'post_title'  => 'AIAA SEO test post',
+				'post_status' => 'publish',
+			)
+		);
+
+		$result = $this->registry->execute( 'get_seo_overview', array( 'limit' => 50 ) );
+
+		$this->assertIsBool( $result['search_engines_discouraged'] );
+		foreach ( $result['seo_plugins'] as $plugin ) {
+			$this->assertGreaterThanOrEqual( 1, $plugin['missing_meta_description'] );
+			$this->assertContains( 'AIAA SEO test post', array_column( $plugin['items_missing_meta_description'], 'title' ) );
+		}
+
+		$this->expectException( ToolException::class );
+		$this->registry->execute( 'get_seo_overview', array( 'post_type' => 'nav_menu_item' ) );
+	}
+
+	public function test_new_tools_are_admin_only_or_editor_safe(): void {
+		$this->act_as( 'editor' );
+		$names = array_column( $this->registry->get_definitions(), 'name' );
+
+		$this->assertNotContains( 'get_error_log', $names );
+		$this->assertNotContains( 'get_cron_events', $names );
+		$this->assertNotContains( 'get_site_health', $names );
+		$this->assertContains( 'get_seo_overview', $names, 'Editors manage content SEO.' );
+	}
+
 	public function test_woocommerce_tools(): void {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			$this->markTestSkipped( 'WooCommerce is not active.' );

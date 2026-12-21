@@ -38,6 +38,10 @@ class ToolRegistry {
 			new GetUpdatesTool(),
 			new GetUsersTool(),
 			new GetCommentsTool(),
+			new GetSiteHealthTool(),
+			new GetErrorLogTool(),
+			new GetCronEventsTool(),
+			new GetSeoOverviewTool(),
 		);
 
 		if ( class_exists( 'WooCommerce' ) ) {

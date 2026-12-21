@@ -164,7 +164,9 @@ class AdminPage {
 			'get_posts'                => __( 'How many draft posts do I have, and what are the newest ones?', 'ai-admin-assistant' ),
 			'get_woocommerce_stats'    => __( 'How much revenue did the store make in the last 7 days?', 'ai-admin-assistant' ),
 			'get_woocommerce_products' => __( 'Which products are low on stock or sold out?', 'ai-admin-assistant' ),
-			'get_site_info'            => __( 'What PHP and WordPress versions is this site running?', 'ai-admin-assistant' ),
+			'get_site_health'          => __( 'Are there Site Health issues I should fix?', 'ai-admin-assistant' ),
+			'get_error_log'            => __( 'Were there any PHP errors recently?', 'ai-admin-assistant' ),
+			'get_seo_overview'         => __( 'Which posts are missing a meta description?', 'ai-admin-assistant' ),
 		);
 
 		$tools = new ToolRegistry();
