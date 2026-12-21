@@ -97,6 +97,7 @@ class AdminPage {
 				</div>
 			<?php endif; ?>
 
+			<div class="ai-admin-assistant__layout">
 			<div class="ai-admin-assistant__chat">
 				<div
 					id="ai-admin-assistant-messages"
@@ -148,8 +149,27 @@ class AdminPage {
 					</div>
 				</form>
 			</div>
+
+			<?php if ( self::saves_conversations() ) : ?>
+				<nav class="ai-admin-assistant__recent" aria-labelledby="ai-admin-assistant-recent-title">
+					<h2 id="ai-admin-assistant-recent-title"><?php esc_html_e( 'Recent conversations', 'ai-admin-assistant' ); ?></h2>
+					<ul id="ai-admin-assistant-recent"></ul>
+					<p class="ai-admin-assistant__recent-empty description"><?php esc_html_e( 'Your conversations are saved here.', 'ai-admin-assistant' ); ?></p>
+				</nav>
+			<?php endif; ?>
+			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Whether the current user's conversations are saved.
+	 *
+	 * @return bool
+	 */
+	public static function saves_conversations(): bool {
+		/** This filter is documented in includes/REST/AssistantController.php */
+		return (bool) apply_filters( 'ai_admin_assistant_save_conversations', true, get_current_user_id() );
 	}
 
 	/**

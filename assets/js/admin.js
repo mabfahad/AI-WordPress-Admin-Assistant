@@ -234,6 +234,8 @@
 		const messages = document.getElementById( 'ai-admin-assistant-messages' );
 		const clear = document.getElementById( 'ai-admin-assistant-clear' );
 		const stop = document.getElementById( 'ai-admin-assistant-stop' );
+		const recent = document.getElementById( 'ai-admin-assistant-recent' );
+		const idKey = config.storageKey + ':conversation';
 
 		if ( ! form || ! input || ! messages ) {
 			return;
@@ -242,10 +244,12 @@
 		const submit = form.querySelector( 'button[type="submit"]' );
 		const welcome = messages.innerHTML;
 		let history = loadHistory();
+		let conversationId = Number( window.sessionStorage.getItem( idKey ) ) || 0;
 		let busy = false;
 		let controller = null;
 
 		history.forEach( ( entry ) => addMessage( entry.role, entry.content, entry.tools ) );
+		refreshRecent();
 
 		function loadHistory() {
 			try {
@@ -259,6 +263,7 @@
 		function saveHistory() {
 			try {
 				window.sessionStorage.setItem( config.storageKey, JSON.stringify( history.slice( -50 ) ) );
+				window.sessionStorage.setItem( idKey, String( conversationId ) );
 			} catch ( e ) {
 				// Storage full or disabled: the conversation still works for this page view.
 			}
@@ -401,7 +406,8 @@
 				return;
 			}
 
-			const previous = history.map( ( entry ) => ( { role: entry.role, content: entry.content } ) );
+			// The endpoint accepts up to 50 earlier messages; recent ones matter most.
+			const previous = history.slice( -40 ).map( ( entry ) => ( { role: entry.role, content: entry.content } ) );
 
 			const question = addMessage( 'user', message );
 			history.push( { role: 'user', content: message } );
@@ -424,7 +430,7 @@
 						'Content-Type': 'application/json',
 						'X-WP-Nonce': config.nonce,
 					},
-					body: JSON.stringify( { message, history: previous } ),
+					body: JSON.stringify( { message, history: previous, conversation_id: conversationId } ),
 					signal: controller.signal,
 				} );
 
@@ -445,7 +451,9 @@
 
 				addMessage( 'assistant', data.message || '', calls );
 				history.push( { role: 'assistant', content: data.message || '', tools: calls } );
+				conversationId = Number( data.conversation_id ) || 0;
 				saveHistory();
+				refreshRecent();
 			} catch ( error ) {
 				pending.remove();
 				// Drop the unanswered question so the next request has a valid history.
@@ -498,17 +506,135 @@
 			send();
 		} );
 
+		function startNew() {
+			history = [];
+			conversationId = 0;
+			saveHistory();
+			messages.innerHTML = welcome; // Server-rendered markup captured at load.
+			markCurrent();
+		}
+
 		if ( clear ) {
 			clear.addEventListener( 'click', () => {
-				if ( history.length && ! window.confirm( i18n.confirmClear ) ) {
+				if ( busy ) {
 					return;
 				}
 
-				history = [];
-				saveHistory();
-				messages.innerHTML = welcome; // Server-rendered markup captured at load.
+				// Saved conversations stay in the list, so only ask when nothing is saved.
+				if ( history.length && ! config.saveConversations && ! window.confirm( i18n.confirmClear ) ) {
+					return;
+				}
+
+				startNew();
 				input.focus();
 			} );
+		}
+
+		async function api( url, method = 'GET' ) {
+			const response = await window.fetch( url, {
+				method,
+				credentials: 'same-origin',
+				headers: { 'X-WP-Nonce': config.nonce },
+			} );
+			const data = await response.json().catch( () => ( {} ) );
+
+			if ( ! response.ok ) {
+				throw new Error( data.message || i18n.error );
+			}
+
+			return data;
+		}
+
+		function markCurrent() {
+			recent?.querySelectorAll( 'li' ).forEach( ( item ) => {
+				item.setAttribute( 'aria-current', Number( item.dataset.id ) === conversationId ? 'true' : 'false' );
+			} );
+		}
+
+		async function refreshRecent() {
+			if ( ! recent || ! config.saveConversations ) {
+				return;
+			}
+
+			let list = [];
+
+			try {
+				list = await api( config.conversationsUrl );
+			} catch ( e ) {
+				return; // The chat still works without the list.
+			}
+
+			recent.replaceChildren(
+				...list.map( ( conversation ) => {
+					const item = document.createElement( 'li' );
+					const title = conversation.title || i18n.untitled;
+					item.dataset.id = conversation.id;
+
+					const open = document.createElement( 'button' );
+					open.type = 'button';
+					open.className = 'ai-admin-assistant__recent-open';
+					const name = document.createElement( 'span' );
+					name.textContent = title;
+					const date = document.createElement( 'small' );
+					date.textContent = new Date( conversation.updated_at.replace( ' ', 'T' ) + 'Z' ).toLocaleString( undefined, {
+						dateStyle: 'medium',
+						timeStyle: 'short',
+					} );
+					open.append( name, date );
+					open.addEventListener( 'click', () => openConversation( conversation.id ) );
+
+					const remove = document.createElement( 'button' );
+					remove.type = 'button';
+					remove.className = 'ai-admin-assistant__recent-delete';
+					remove.setAttribute( 'aria-label', i18n.deleteLabel.replace( '%s', title ) );
+					remove.textContent = '×';
+					remove.addEventListener( 'click', () => deleteConversation( conversation.id ) );
+
+					item.append( open, remove );
+					return item;
+				} )
+			);
+
+			markCurrent();
+		}
+
+		async function openConversation( id ) {
+			if ( busy || id === conversationId ) {
+				return;
+			}
+
+			try {
+				const conversation = await api( config.conversationsUrl + '/' + id );
+
+				history = Array.isArray( conversation.messages ) ? conversation.messages : [];
+				conversationId = id;
+				saveHistory();
+				messages.replaceChildren();
+				history.forEach( ( entry ) => addMessage( entry.role, entry.content, entry.tools ) );
+				markCurrent();
+				input.focus();
+			} catch ( error ) {
+				addMessage( 'error', i18n.loadError );
+			}
+		}
+
+		async function deleteConversation( id ) {
+			if ( busy || ! window.confirm( i18n.confirmDelete ) ) {
+				return;
+			}
+
+			try {
+				await api( config.conversationsUrl + '/' + id, 'DELETE' );
+			} catch ( error ) {
+				addMessage( 'error', error.message );
+				return;
+			}
+
+			if ( id === conversationId ) {
+				startNew();
+			}
+
+			refreshRecent();
 		}
 	} );
 }() );

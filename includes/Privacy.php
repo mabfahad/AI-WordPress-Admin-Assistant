@@ -8,6 +8,8 @@
 namespace AIAdminAssistant;
 
 use AIAdminAssistant\Data\ActivityLog;
+use AIAdminAssistant\Data\ConversationStore;
+use AIAdminAssistant\Data\Schema;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,9 +39,13 @@ class Privacy {
 	 * @return array
 	 */
 	public function register_exporters( array $exporters ): array {
-		$exporters['ai-admin-assistant-activity'] = array(
+		$exporters['ai-admin-assistant-activity']      = array(
 			'exporter_friendly_name' => __( 'AI Assistant activity', 'ai-admin-assistant' ),
 			'callback'               => array( $this, 'export_activity' ),
+		);
+		$exporters['ai-admin-assistant-conversations'] = array(
+			'exporter_friendly_name' => __( 'AI Assistant conversations', 'ai-admin-assistant' ),
+			'callback'               => array( $this, 'export_conversations' ),
 		);
 
 		return $exporters;
@@ -53,9 +59,13 @@ class Privacy {
 	 * @return array
 	 */
 	public function register_erasers( array $erasers ): array {
-		$erasers['ai-admin-assistant-activity'] = array(
+		$erasers['ai-admin-assistant-activity']      = array(
 			'eraser_friendly_name' => __( 'AI Assistant activity', 'ai-admin-assistant' ),
 			'callback'             => array( $this, 'erase_activity' ),
+		);
+		$erasers['ai-admin-assistant-conversations'] = array(
+			'eraser_friendly_name' => __( 'AI Assistant conversations', 'ai-admin-assistant' ),
+			'callback'             => array( $this, 'erase_conversations' ),
 		);
 
 		return $erasers;
@@ -130,6 +140,83 @@ class Privacy {
 	}
 
 	/**
+	 * Export the conversations of the user with this e-mail address.
+	 *
+	 * @param string $email E-mail address.
+	 * @param int    $page  Page, from 1.
+	 *
+	 * @return array{data: array, done: bool}
+	 */
+	public function export_conversations( string $email, int $page = 1 ): array {
+		$user  = get_user_by( 'email', $email );
+		$items = array();
+
+		if ( ! $user ) {
+			return array(
+				'data' => array(),
+				'done' => true,
+			);
+		}
+
+		$per_page = 20;
+		$store    = new ConversationStore();
+		$list     = $store->list_for_user( $user->ID, $per_page, ( $page - 1 ) * $per_page );
+
+		foreach ( $list as $summary ) {
+			$conversation = $store->get( $summary['id'], $user->ID );
+			$transcript   = array();
+
+			foreach ( $conversation['messages'] ?? array() as $message ) {
+				$transcript[] = ( 'user' === ( $message['role'] ?? '' ) ? __( 'Question', 'ai-admin-assistant' ) : __( 'Answer', 'ai-admin-assistant' ) )
+					. ': ' . (string) ( $message['content'] ?? '' );
+			}
+
+			$items[] = array(
+				'group_id'    => 'ai-admin-assistant-conversations',
+				'group_label' => __( 'AI Assistant conversations', 'ai-admin-assistant' ),
+				'item_id'     => 'ai-admin-assistant-conversation-' . $summary['id'],
+				'data'        => array(
+					array(
+						'name'  => __( 'Title', 'ai-admin-assistant' ),
+						'value' => $summary['title'],
+					),
+					array(
+						'name'  => __( 'Last updated (UTC)', 'ai-admin-assistant' ),
+						'value' => $summary['updated_at'],
+					),
+					array(
+						'name'  => __( 'Messages', 'ai-admin-assistant' ),
+						'value' => implode( "\n\n", $transcript ),
+					),
+				),
+			);
+		}//end foreach
+
+		return array(
+			'data' => $items,
+			'done' => count( $list ) < $per_page,
+		);
+	}
+
+	/**
+	 * Erase the conversations of the user with this e-mail address.
+	 *
+	 * @param string $email E-mail address.
+	 *
+	 * @return array{items_removed: int, items_retained: bool, messages: array, done: bool}
+	 */
+	public function erase_conversations( string $email ): array {
+		$user = get_user_by( 'email', $email );
+
+		return array(
+			'items_removed'  => $user ? ( new ConversationStore() )->delete_for_user( $user->ID ) : 0,
+			'items_retained' => false,
+			'messages'       => array(),
+			'done'           => true,
+		);
+	}
+
+	/**
 	 * Add suggested text to Settings > Privacy > Policy Guide.
 	 *
 	 * @return void
@@ -141,10 +228,35 @@ class Privacy {
 
 		$content  = '<p class="privacy-policy-tutorial">' . esc_html__( 'AI Admin Assistant is used only by logged-in staff in the WordPress admin. Adjust this text to name the AI provider you selected in its settings.', 'ai-admin-assistant' ) . '</p>';
 		$content .= '<p><strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'ai-admin-assistant' ) . '</strong> ';
-		$content .= esc_html__( 'Our staff can use an AI assistant in the website admin to answer questions about the site. When they do, their question and the site data needed to answer it are sent to our AI service provider. This data can include names and usernames of registered users, the names of people who left comments together with an excerpt of the comment, and order details such as totals, status and billing country. E-mail addresses, IP addresses and customer contact details are not sent. The provider processes this data to generate the answer, under its own terms and privacy policy. Conversations are kept only in the staff member\'s browser tab and are deleted when the tab is closed or they log out.', 'ai-admin-assistant' );
+		$content .= esc_html__( 'Our staff can use an AI assistant in the website admin to answer questions about the site. When they do, their question and the site data needed to answer it are sent to our AI service provider. This data can include names and usernames of registered users, the names of people who left comments together with an excerpt of the comment, and order details such as totals, status and billing country. E-mail addresses, IP addresses and customer contact details are not sent. The provider processes this data to generate the answer, under its own terms and privacy policy.', 'ai-admin-assistant' );
+		$content .= ' ' . esc_html( $this->retention_sentence() );
 		$content .= '</p>';
 
 		wp_add_privacy_policy_content( __( 'AI Admin Assistant', 'ai-admin-assistant' ), wp_kses_post( $content ) );
+	}
+
+	/**
+	 * Policy sentence on what the site keeps, and for how long.
+	 *
+	 * @return string
+	 */
+	private function retention_sentence(): string {
+		$days = Schema::retention_days();
+
+		if ( 0 === $days ) {
+			return __( 'The staff member\'s conversations, and a log of the site data the assistant looked up for them, are stored on this website until they are deleted.', 'ai-admin-assistant' );
+		}
+
+		return sprintf(
+			/* translators: %d: number of days. */
+			_n(
+				'The staff member\'s conversations, and a log of the site data the assistant looked up for them, are stored on this website and deleted after %d day.',
+				'The staff member\'s conversations, and a log of the site data the assistant looked up for them, are stored on this website and deleted after %d days.',
+				$days,
+				'ai-admin-assistant'
+			),
+			$days
+		);
 	}
 
 	/**

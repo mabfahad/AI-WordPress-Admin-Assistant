@@ -11,9 +11,11 @@ use AIAdminAssistant\Admin\AdminMenu;
 use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\Data\ActivityLog;
+use AIAdminAssistant\Data\ConversationStore;
 use AIAdminAssistant\Data\Schema;
 use AIAdminAssistant\REST\AssistantController;
 use AIAdminAssistant\REST\ConnectionController;
+use AIAdminAssistant\REST\ConversationController;
 use AIAdminAssistant\Settings\Settings;
 use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\SettingsPage;
@@ -103,6 +105,7 @@ class Plugin {
 		( new Privacy() )->register();
 		( new Schema() )->register();
 		( new ActivityLog() )->register();
+		( new ConversationStore() )->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );
@@ -110,10 +113,11 @@ class Plugin {
 		add_filter( 'plugin_action_links_' . plugin_basename( AI_ADMIN_ASSISTANT_FILE ), array( $this, 'action_links' ) );
 		add_action( 'before_woocommerce_init', array( $this, 'declare_woocommerce_compatibility' ) );
 
-		$controller = new AssistantController( fn() => $this->make_orchestrator() );
+		$controller = new AssistantController( fn() => $this->make_orchestrator(), null, new ConversationStore() );
 
 		add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
 		add_action( 'rest_api_init', array( new ConnectionController( $this->settings ), 'register_routes' ) );
+		add_action( 'rest_api_init', array( new ConversationController( new ConversationStore() ), 'register_routes' ) );
 	}
 
 	/**

@@ -9,6 +9,7 @@ namespace AIAdminAssistant\REST;
 
 use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\ProviderException;
+use AIAdminAssistant\Data\ConversationStore;
 use AIAdminAssistant\Plugin;
 use WP_Error;
 use WP_REST_Request;
@@ -19,7 +20,11 @@ defined( 'ABSPATH' ) || exit;
 /**
  * POST /ai-assistant/v1/chat
  *
- * Body: { "message": string, "history": [ { "role": "user"|"assistant", "content": string } ] }
+ * Body: { "message": string, "history": [ { "role": "user"|"assistant", "content": string } ],
+ *         "conversation_id": int }
+ *
+ * The exchange is saved to the user's conversation (a new one when
+ * conversation_id is 0 or not theirs) and its ID is returned.
  */
 class AssistantController {
 
@@ -38,14 +43,23 @@ class AssistantController {
 	private RateLimiter $rate_limiter;
 
 	/**
+	 * Conversation store, or null to save nothing.
+	 *
+	 * @var ConversationStore|null
+	 */
+	private ?ConversationStore $conversations;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param \Closure         $orchestrator_factory Returns an AIOrchestrator. Built per request
-	 *                                              so the provider is only created when used.
-	 * @param RateLimiter|null $rate_limiter         Per-user request limit.
+	 * @param \Closure               $orchestrator_factory Returns an AIOrchestrator. Built per request
+	 *                                                    so the provider is only created when used.
+	 * @param RateLimiter|null       $rate_limiter         Per-user request limit.
+	 * @param ConversationStore|null $conversations        Where exchanges are saved; null saves nothing.
 	 */
-	public function __construct( private readonly \Closure $orchestrator_factory, ?RateLimiter $rate_limiter = null ) {
-		$this->rate_limiter = $rate_limiter ?? new RateLimiter();
+	public function __construct( private readonly \Closure $orchestrator_factory, ?RateLimiter $rate_limiter = null, ?ConversationStore $conversations = null ) {
+		$this->rate_limiter  = $rate_limiter ?? new RateLimiter();
+		$this->conversations = $conversations;
 	}
 
 	/**
@@ -62,7 +76,7 @@ class AssistantController {
 				'callback'            => array( $this, 'chat' ),
 				'permission_callback' => array( $this, 'permission_check' ),
 				'args'                => array(
-					'message' => array(
+					'message'         => array(
 						'description'       => __( 'The user message.', 'ai-admin-assistant' ),
 						'type'              => 'string',
 						'required'          => true,
@@ -71,7 +85,13 @@ class AssistantController {
 						'sanitize_callback' => 'sanitize_textarea_field',
 						'validate_callback' => array( $this, 'validate_message' ),
 					),
-					'history' => array(
+					'conversation_id' => array(
+						'description' => __( 'Saved conversation to add this exchange to; 0 starts a new one.', 'ai-admin-assistant' ),
+						'type'        => 'integer',
+						'default'     => 0,
+						'minimum'     => 0,
+					),
+					'history'         => array(
 						'description' => __( 'Earlier messages in the conversation.', 'ai-admin-assistant' ),
 						'type'        => 'array',
 						'default'     => array(),
@@ -187,9 +207,13 @@ class AssistantController {
 				throw new ProviderException( esc_html( __( 'The assistant is not available.', 'ai-admin-assistant' ) ) );
 			}
 
-			$reply = $orchestrator->respond( (string) $request->get_param( 'message' ), $history );
+			$message = (string) $request->get_param( 'message' );
+			$reply   = $orchestrator->respond( $message, $history );
+			$data    = array_merge( array( 'success' => true ), $reply->to_array() );
 
-			return new WP_REST_Response( array_merge( array( 'success' => true ), $reply->to_array() ), 200 );
+			$data['conversation_id'] = $this->save( (int) $request->get_param( 'conversation_id' ), $message, $data );
+
+			return new WP_REST_Response( $data, 200 );
 		} catch ( ProviderException $exception ) {
 			return new WP_Error(
 				'ai_admin_assistant_provider_error',
@@ -204,5 +228,44 @@ class AssistantController {
 				array( 'status' => 500 )
 			);
 		}//end try
+	}
+
+	/**
+	 * Save the exchange to the user's conversation.
+	 *
+	 * @param int    $conversation_id Conversation ID, or 0.
+	 * @param string $message         Question.
+	 * @param array  $reply           Reply data.
+	 *
+	 * @return int Conversation ID, or 0 when nothing was saved.
+	 */
+	private function save( int $conversation_id, string $message, array $reply ): int {
+		/**
+		 * Filters whether conversations are saved for the user.
+		 *
+		 * @param bool $save    Whether to save. Default true.
+		 * @param int  $user_id User ID.
+		 */
+		if ( null === $this->conversations || ! apply_filters( 'ai_admin_assistant_save_conversations', true, get_current_user_id() ) ) {
+			return 0;
+		}
+
+		$messages = array(
+			array(
+				'role'    => 'user',
+				'content' => $message,
+			),
+			array(
+				'role'    => 'assistant',
+				'content' => (string) ( $reply['message'] ?? '' ),
+				'tools'   => $reply['tool_calls'] ?? array(),
+			),
+		);
+
+		$user_id = get_current_user_id();
+		$id      = $conversation_id > 0 ? $this->conversations->append( $conversation_id, $user_id, $messages ) : 0;
+
+		// A missing or foreign ID starts a new conversation rather than failing the reply.
+		return $id > 0 ? $id : $this->conversations->append( 0, $user_id, $messages );
 	}
 }
