@@ -113,13 +113,16 @@ class Plugin {
 	}
 
 	/**
-	 * Declare compatibility with WooCommerce High-Performance Order Storage.
+	 * Declare compatibility with WooCommerce High-Performance Order Storage
+	 * and the Cart and Checkout blocks.
 	 *
 	 * @return void
 	 */
 	public function declare_woocommerce_compatibility(): void {
 		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
 			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', AI_ADMIN_ASSISTANT_FILE, true );
+			// The plugin adds nothing to the cart or checkout.
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', AI_ADMIN_ASSISTANT_FILE, true );
 		}
 	}
 }
