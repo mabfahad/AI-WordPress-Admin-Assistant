@@ -64,6 +64,7 @@ class Plugin {
 		$admin_menu    = new AdminMenu( $this->settings, $settings_page, $openrouter );
 
 		$openrouter->register();
+		( new Privacy() )->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );
