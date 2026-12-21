@@ -380,6 +380,18 @@
 			}
 		} );
 
+		// Example questions: delegated, because "New conversation" re-renders them.
+		messages.addEventListener( 'click', ( event ) => {
+			const suggestion = event.target.closest( '.ai-admin-assistant__suggestion' );
+
+			if ( ! suggestion || suggestion.disabled || busy ) {
+				return;
+			}
+
+			input.value = suggestion.dataset.prompt || suggestion.textContent.trim();
+			send();
+		} );
+
 		if ( clear ) {
 			clear.addEventListener( 'click', () => {
 				if ( history.length && ! window.confirm( i18n.confirmClear ) ) {

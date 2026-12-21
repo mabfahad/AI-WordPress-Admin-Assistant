@@ -107,6 +107,29 @@
 	margin: 8px 0;
 }
 
+.ai-admin-assistant__content .ai-admin-assistant__suggestions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ai-admin-assistant__content .ai-admin-assistant__suggestions li {
+	margin: 0;
+}
+
+.ai-admin-assistant .ai-admin-assistant__suggestion {
+	height: auto;
+	min-height: 30px;
+	white-space: normal;
+	text-align: left;
+	border-radius: 16px;
+	line-height: 1.4;
+	padding: 4px 12px;
+}
+
 .ai-admin-assistant__tools {
 	margin: 8px 0 0;
 	font-size: 12px;

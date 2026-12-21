@@ -10,6 +10,7 @@ namespace AIAdminAssistant\Admin;
 use AIAdminAssistant\Plugin;
 use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Tools\ToolRegistry;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -108,13 +109,14 @@ class AdminPage {
 						<strong><?php esc_html_e( 'Assistant', 'ai-admin-assistant' ); ?></strong>
 						<div class="ai-admin-assistant__content">
 							<p><?php esc_html_e( 'Hello! Ask me about your site, for example:', 'ai-admin-assistant' ); ?></p>
-							<ul>
-								<li><?php esc_html_e( 'Which plugins have updates available?', 'ai-admin-assistant' ); ?></li>
-								<li><?php esc_html_e( 'How many draft posts do I have, and what are the newest ones?', 'ai-admin-assistant' ); ?></li>
-								<li><?php esc_html_e( 'Are there comments waiting for moderation?', 'ai-admin-assistant' ); ?></li>
-								<?php if ( class_exists( 'WooCommerce' ) ) : ?>
-									<li><?php esc_html_e( 'How much revenue did the store make in the last 7 days?', 'ai-admin-assistant' ); ?></li>
-								<?php endif; ?>
+							<ul class="ai-admin-assistant__suggestions">
+								<?php foreach ( $this->suggestions() as $suggestion ) : ?>
+									<li>
+										<button type="button" class="button ai-admin-assistant__suggestion" data-prompt="<?php echo esc_attr( $suggestion ); ?>" <?php disabled( ! $configured ); ?>>
+											<?php echo esc_html( $suggestion ); ?>
+										</button>
+									</li>
+								<?php endforeach; ?>
 							</ul>
 						</div>
 					</div>
@@ -145,6 +147,47 @@ class AdminPage {
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Example questions for the tools the current user can use.
+	 *
+	 * @return string[]
+	 */
+	public function suggestions(): array {
+		$by_tool = array(
+			'get_updates'              => __( 'Which plugins have updates available?', 'ai-admin-assistant' ),
+			'get_comments'             => __( 'Are there comments waiting for moderation?', 'ai-admin-assistant' ),
+			'get_posts'                => __( 'How many draft posts do I have, and what are the newest ones?', 'ai-admin-assistant' ),
+			'get_woocommerce_stats'    => __( 'How much revenue did the store make in the last 7 days?', 'ai-admin-assistant' ),
+			'get_woocommerce_products' => __( 'Which products are low on stock or sold out?', 'ai-admin-assistant' ),
+			'get_site_info'            => __( 'What PHP and WordPress versions is this site running?', 'ai-admin-assistant' ),
+		);
+
+		$tools = new ToolRegistry();
+		$tools->register_defaults();
+
+		$suggestions = array();
+
+		foreach ( $by_tool as $tool => $prompt ) {
+			if ( $tools->current_user_can_use( $tool ) ) {
+				$suggestions[] = $prompt;
+			}
+		}
+
+		/**
+		 * Filters the example questions shown on the chat screen.
+		 *
+		 * @param string[] $suggestions Questions; each one is sent as typed when clicked.
+		 */
+		$suggestions = apply_filters( 'ai_admin_assistant_suggestions', $suggestions );
+
+		$suggestions = array_filter(
+			(array) $suggestions,
+			static fn( $suggestion ) => is_string( $suggestion ) && '' !== trim( $suggestion )
+		);
+
+		return array_values( $suggestions );
 	}
 
 	/**
