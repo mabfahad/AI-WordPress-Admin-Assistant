@@ -11,6 +11,7 @@ use AIAdminAssistant\Admin\AdminMenu;
 use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\REST\AssistantController;
+use AIAdminAssistant\REST\ConnectionController;
 use AIAdminAssistant\Settings\Settings;
 use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\SettingsPage;
@@ -73,6 +74,7 @@ class Plugin {
 		$controller = new AssistantController( fn() => $this->make_orchestrator() );
 
 		add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
+		add_action( 'rest_api_init', array( new ConnectionController( $this->settings ), 'register_routes' ) );
 	}
 
 	/**

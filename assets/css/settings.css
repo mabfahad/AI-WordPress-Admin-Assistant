@@ -193,3 +193,23 @@
 .aiaa-tool code {
 	align-self: flex-start;
 }
+
+.aiaa-test {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.aiaa-test__result {
+	font-size: 12px;
+}
+
+.aiaa-test__result.is-success {
+	color: #00703c;
+}
+
+.aiaa-test__result.is-error {
+	color: #b32d2e;
+}

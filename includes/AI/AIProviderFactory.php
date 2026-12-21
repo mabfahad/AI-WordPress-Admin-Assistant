@@ -25,14 +25,16 @@ class AIProviderFactory {
 	}
 
 	/**
-	 * Create the configured AI provider.
+	 * Create an AI provider.
+	 *
+	 * @param string|null $id Provider ID. Defaults to the selected provider.
 	 *
 	 * @return AIProviderInterface
 	 *
 	 * @throws ProviderException When a filtered provider is invalid.
 	 */
-	public function make(): AIProviderInterface {
-		$id      = $this->settings->get_provider();
+	public function make( ?string $id = null ): AIProviderInterface {
+		$id      = $id ?? $this->settings->get_provider();
 		$api_key = $this->settings->get_api_key( $id );
 
 		$provider = match ( $id ) {
@@ -61,11 +63,13 @@ class AIProviderFactory {
 	/**
 	 * Provider options taken from the settings.
 	 *
+	 * @param string|null $id Provider ID. Defaults to the selected provider.
+	 *
 	 * @return array
 	 */
-	public function options(): array {
+	public function options( ?string $id = null ): array {
 		$options = array(
-			'model' => $this->settings->get_model( $this->settings->get_provider() ),
+			'model' => $this->settings->get_model( $id ?? $this->settings->get_provider() ),
 		);
 
 		$temperature = $this->settings->get_temperature();

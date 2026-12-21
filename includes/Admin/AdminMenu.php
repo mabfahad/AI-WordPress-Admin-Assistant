@@ -101,12 +101,7 @@ class AdminMenu {
 	 */
 	public function enqueue_assets( string $hook_suffix ): void {
 		if ( '' !== $this->settings_hook && $hook_suffix === $this->settings_hook ) {
-			wp_enqueue_style(
-				'ai-admin-assistant-settings',
-				AI_ADMIN_ASSISTANT_URL . 'assets/css/settings.css',
-				array(),
-				AI_ADMIN_ASSISTANT_VERSION
-			);
+			$this->enqueue_settings_assets();
 
 			return;
 		}
@@ -154,6 +149,43 @@ class AdminMenu {
 					'retry'        => __( 'Try again', 'ai-admin-assistant' ),
 					'stopped'      => __( 'Stopped. The question was not answered.', 'ai-admin-assistant' ),
 					'toolFailed'   => __( '(failed)', 'ai-admin-assistant' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Enqueue the settings screen's assets.
+	 *
+	 * @return void
+	 */
+	private function enqueue_settings_assets(): void {
+		wp_enqueue_style(
+			'ai-admin-assistant-settings',
+			AI_ADMIN_ASSISTANT_URL . 'assets/css/settings.css',
+			array(),
+			AI_ADMIN_ASSISTANT_VERSION
+		);
+
+		wp_enqueue_script(
+			'ai-admin-assistant-settings',
+			AI_ADMIN_ASSISTANT_URL . 'assets/js/settings.js',
+			array( 'wp-api-fetch' ),
+			AI_ADMIN_ASSISTANT_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		wp_localize_script(
+			'ai-admin-assistant-settings',
+			'AIAdminAssistantSettings',
+			array(
+				'path' => '/' . AssistantController::NAMESPACE . '/test-connection',
+				'i18n' => array(
+					'testing' => __( 'Testing…', 'ai-admin-assistant' ),
+					'error'   => __( 'The test failed. Please try again.', 'ai-admin-assistant' ),
 				),
 			)
 		);

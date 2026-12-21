@@ -272,6 +272,15 @@ class SettingsPage {
 				<?php $this->render_openrouter_connection( $connected && ! $constant ); ?>
 			<?php endif; ?>
 
+			<?php if ( $connected ) : ?>
+				<p class="aiaa-test">
+					<button type="button" class="button aiaa-test__button" data-provider="<?php echo esc_attr( $id ); ?>">
+						<?php esc_html_e( 'Test connection', 'ai-admin-assistant' ); ?>
+					</button>
+					<span class="aiaa-test__result" role="status"></span>
+				</p>
+			<?php endif; ?>
+
 			<details class="aiaa-provider__config" <?php echo ( $active && ! $connected && ! $is_oauth ) ? 'open' : ''; ?>>
 				<summary>
 					<?php
