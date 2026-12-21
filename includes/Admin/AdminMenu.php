@@ -153,6 +153,7 @@ class AdminMenu {
 					'copied'       => __( 'Copied', 'ai-admin-assistant' ),
 					'retry'        => __( 'Try again', 'ai-admin-assistant' ),
 					'stopped'      => __( 'Stopped. The question was not answered.', 'ai-admin-assistant' ),
+					'toolFailed'   => __( '(failed)', 'ai-admin-assistant' ),
 				),
 			)
 		);

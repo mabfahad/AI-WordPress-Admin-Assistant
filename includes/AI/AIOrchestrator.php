@@ -81,7 +81,7 @@ class AIOrchestrator {
 		}
 
 		$response   = $this->provider->chat( $messages, $options );
-		$tools_used = array();
+		$tool_calls = array();
 
 		/**
 		 * Filters the most tool-calling rounds allowed in one turn.
@@ -92,20 +92,20 @@ class AIOrchestrator {
 
 		for ( $i = 0; $i < $max_iterations; $i++ ) {
 			if ( ! $response->has_tool_calls() ) {
-				return new AssistantReply(
-					$response->get_content(),
-					$response->get_provider(),
-					$response->get_model(),
-					array_values( array_unique( $tools_used ) )
-				);
+				return $this->reply( $response, $tool_calls );
 			}
 
 			$results = array();
 
 			foreach ( $response->get_tool_calls() as $tool_call ) {
 				if ( $tool_call instanceof AIToolCall ) {
-					$results[]    = $this->run_tool( $tool_call );
-					$tools_used[] = $tool_call->get_name();
+					$result       = $this->run_tool( $tool_call );
+					$results[]    = $result;
+					$tool_calls[] = array(
+						'name'      => $tool_call->get_name(),
+						'arguments' => $tool_call->get_arguments(),
+						'error'     => $result->is_error(),
+					);
 				}
 			}
 
@@ -113,16 +113,29 @@ class AIOrchestrator {
 		}//end for
 
 		if ( ! $response->has_tool_calls() ) {
-			return new AssistantReply(
-				$response->get_content(),
-				$response->get_provider(),
-				$response->get_model(),
-				array_values( array_unique( $tools_used ) )
-			);
+			return $this->reply( $response, $tool_calls );
 		}
 
 		throw new ProviderException(
 			esc_html( __( 'The assistant needed too many tool calls to answer. Try asking a more specific question.', 'ai-admin-assistant' ) )
+		);
+	}
+
+	/**
+	 * Build the reply for a final response.
+	 *
+	 * @param AIResponse $response   Final provider response.
+	 * @param array      $tool_calls Tool calls made for it: array( name, arguments, error ).
+	 *
+	 * @return AssistantReply
+	 */
+	private function reply( AIResponse $response, array $tool_calls ): AssistantReply {
+		return new AssistantReply(
+			$response->get_content(),
+			$response->get_provider(),
+			$response->get_model(),
+			array_values( array_unique( array_column( $tool_calls, 'name' ) ) ),
+			$tool_calls
 		);
 	}
 

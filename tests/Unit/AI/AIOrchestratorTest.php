@@ -70,6 +70,16 @@ final class AIOrchestratorTest extends TestCase {
 		$this->assertSame( 'Done', $reply->content );
 		$this->assertSame( array( 'fake_tool' ), $reply->tools_used );
 		$this->assertSame( array( array( 'a' => 1 ) ), $this->tool->calls );
+		$this->assertSame(
+			array(
+				array(
+					'name'      => 'fake_tool',
+					'arguments' => array( 'a' => 1 ),
+					'error'     => false,
+				),
+			),
+			$reply->to_array()['tool_calls']
+		);
 
 		$result = $this->provider->continue_calls[0]['tool_results'][0];
 		$this->assertSame( 'c1', $result->get_call_id() );
@@ -87,6 +97,7 @@ final class AIOrchestratorTest extends TestCase {
 
 		$this->assertSame( 'I cannot do that.', $reply->content );
 		$this->assertTrue( $result->is_error() );
+		$this->assertTrue( $reply->tool_calls[0]['error'], 'The reply marks the failed call.' );
 		$this->assertStringContainsString( 'Unknown tool', $result->get_result()['error'] );
 	}
 

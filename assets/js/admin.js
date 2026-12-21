@@ -269,7 +269,8 @@
 		 *
 		 * @param {string}   role    user, assistant or error.
 		 * @param {string}   content Message text.
-		 * @param {string[]} tools   Tools used for the reply.
+		 * @param {Array}    tools   Tool calls for the reply: objects { name, arguments, error },
+		 *                           or plain names from conversations saved by 1.0.
 		 * @return {HTMLElement} Message element.
 		 */
 		function addMessage( role, content, tools ) {
@@ -294,10 +295,7 @@
 			wrapper.appendChild( body );
 
 			if ( Array.isArray( tools ) && tools.length ) {
-				const meta = document.createElement( 'p' );
-				meta.className = 'ai-admin-assistant__tools';
-				meta.textContent = i18n.toolsUsed + ' ' + tools.join( ', ' );
-				wrapper.appendChild( meta );
+				wrapper.appendChild( renderToolCalls( tools ) );
 			}
 
 			if ( 'assistant' === role && content ) {
@@ -308,6 +306,48 @@
 			messages.scrollTop = messages.scrollHeight;
 
 			return wrapper;
+		}
+
+		function renderToolCalls( calls ) {
+			const details = document.createElement( 'details' );
+			details.className = 'ai-admin-assistant__tools';
+
+			const summary = document.createElement( 'summary' );
+			const names = calls.map( ( call ) => ( 'string' === typeof call ? call : call.name ) );
+			summary.textContent = i18n.toolsUsed + ' ' + [ ...new Set( names ) ].join( ', ' );
+			details.appendChild( summary );
+
+			const list = document.createElement( 'ul' );
+
+			calls.forEach( ( call ) => {
+				const item = document.createElement( 'li' );
+				const code = document.createElement( 'code' );
+				code.textContent = describeCall( call );
+				item.appendChild( code );
+
+				if ( call && call.error ) {
+					item.append( ' ' + i18n.toolFailed );
+				}
+
+				list.appendChild( item );
+			} );
+
+			details.appendChild( list );
+
+			return details;
+		}
+
+		function describeCall( call ) {
+			if ( 'string' === typeof call ) {
+				return call + '()';
+			}
+
+			const args = Object.entries( call.arguments || {} )
+				.map( ( [ key, value ] ) => key + ': ' + JSON.stringify( value ) )
+				.join( ', ' );
+			const text = call.name + '(' + args + ')';
+
+			return text.length > 200 ? text.slice( 0, 199 ) + '…' : text;
 		}
 
 		function actionButton( label, onClick ) {
@@ -401,8 +441,10 @@
 				}
 
 				pending.remove();
-				addMessage( 'assistant', data.message || '', data.tools_used );
-				history.push( { role: 'assistant', content: data.message || '', tools: data.tools_used || [] } );
+				const calls = data.tool_calls || data.tools_used || [];
+
+				addMessage( 'assistant', data.message || '', calls );
+				history.push( { role: 'assistant', content: data.message || '', tools: calls } );
 				saveHistory();
 			} catch ( error ) {
 				pending.remove();

@@ -21,12 +21,14 @@ class AssistantReply {
 	 * @param string      $provider   Provider identifier.
 	 * @param string|null $model      Model identifier.
 	 * @param string[]    $tools_used Names of tools that ran.
+	 * @param array       $tool_calls Each call in order: array( name, arguments, error ).
 	 */
 	public function __construct(
 		public readonly string $content,
 		public readonly string $provider,
 		public readonly ?string $model,
-		public readonly array $tools_used = array()
+		public readonly array $tools_used = array(),
+		public readonly array $tool_calls = array()
 	) {
 	}
 
@@ -41,6 +43,7 @@ class AssistantReply {
 			'provider'   => $this->provider,
 			'model'      => $this->model,
 			'tools_used' => $this->tools_used,
+			'tool_calls' => $this->tool_calls,
 		);
 	}
 }

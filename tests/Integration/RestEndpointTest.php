@@ -157,6 +157,8 @@ final class RestEndpointTest extends IntegrationTestCase {
 		$this->assertSame( 200, $response->get_status(), wp_json_encode( $data ) );
 		$this->assertStringContainsString( get_bloginfo( 'version' ), $data['message'] );
 		$this->assertSame( array( 'get_site_info' ), $data['tools_used'] );
+		$this->assertSame( 'get_site_info', $data['tool_calls'][0]['name'] );
+		$this->assertFalse( $data['tool_calls'][0]['error'] );
 		$this->assertSame( 'openai', $data['provider'] );
 
 		// First request: history, settings model, and tools for an admin.
