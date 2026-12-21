@@ -110,6 +110,8 @@ class Plugin {
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );
 		add_action( 'admin_enqueue_scripts', array( $admin_menu, 'enqueue_assets' ) );
+		add_action( 'admin_footer', array( $admin_menu, 'render_panel' ) );
+		add_action( 'admin_bar_menu', array( $admin_menu, 'add_admin_bar_item' ), 80 );
 		add_filter( 'plugin_action_links_' . plugin_basename( AI_ADMIN_ASSISTANT_FILE ), array( $this, 'action_links' ) );
 		add_action( 'before_woocommerce_init', array( $this, 'declare_woocommerce_compatibility' ) );
 

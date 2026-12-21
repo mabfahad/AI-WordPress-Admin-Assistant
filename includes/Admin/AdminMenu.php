@@ -36,6 +36,13 @@ class AdminMenu {
 	private string $settings_hook = '';
 
 	/**
+	 * Whether the slide-over panel is printed on this screen.
+	 *
+	 * @var bool
+	 */
+	private bool $panel = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Settings               $settings      Settings.
@@ -103,7 +110,8 @@ class AdminMenu {
 	}
 
 	/**
-	 * Enqueue the plugin's assets on its own pages only.
+	 * Enqueue assets: the chat on its page, the settings script on the
+	 * settings page, and the slide-over panel on every other screen.
 	 *
 	 * @param string $hook_suffix Current admin page.
 	 *
@@ -116,10 +124,100 @@ class AdminMenu {
 			return;
 		}
 
-		if ( '' === $this->chat_hook || $hook_suffix !== $this->chat_hook ) {
+		if ( '' !== $this->chat_hook && $hook_suffix === $this->chat_hook ) {
+			$this->enqueue_chat_assets();
+
 			return;
 		}
 
+		if ( ! $this->shows_panel() ) {
+			return;
+		}
+
+		$this->enqueue_chat_assets();
+
+		// The WordPress command palette (Ctrl/Cmd+K) gets an "Ask the AI assistant" command.
+		$deps = wp_script_is( 'wp-commands', 'registered' ) ? array( 'wp-commands', 'wp-data' ) : array();
+
+		wp_enqueue_script(
+			'ai-admin-assistant-panel',
+			AI_ADMIN_ASSISTANT_URL . 'assets/js/panel.js',
+			$deps,
+			AI_ADMIN_ASSISTANT_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+
+		wp_localize_script(
+			'ai-admin-assistant-panel',
+			'AIAdminAssistantPanel',
+			array(
+				'command' => __( 'Ask the AI assistant', 'ai-admin-assistant' ),
+			)
+		);
+
+		$this->panel = true;
+	}
+
+	/**
+	 * Print the slide-over panel in the admin footer.
+	 *
+	 * @return void
+	 */
+	public function render_panel(): void {
+		if ( $this->panel ) {
+			( new AdminPage( $this->settings, $this->openrouter ) )->render_panel();
+		}
+	}
+
+	/**
+	 * Add an "AI Assistant" item to the admin toolbar.
+	 *
+	 * @param \WP_Admin_Bar $admin_bar Toolbar.
+	 *
+	 * @return void
+	 */
+	public function add_admin_bar_item( \WP_Admin_Bar $admin_bar ): void {
+		if ( ! is_admin() || ! current_user_can( Plugin::capability() ) ) {
+			return;
+		}
+
+		$admin_bar->add_node(
+			array(
+				'id'    => 'ai-admin-assistant',
+				'title' => '<span class="ab-icon dashicons-format-chat" aria-hidden="true"></span><span class="ab-label">' . esc_html__( 'AI Assistant', 'ai-admin-assistant' ) . '</span>',
+				'href'  => admin_url( 'admin.php?page=' . Plugin::MENU_SLUG ),
+			)
+		);
+	}
+
+	/**
+	 * Whether to offer the slide-over panel on this screen.
+	 *
+	 * @return bool
+	 */
+	private function shows_panel(): bool {
+		if ( ! current_user_can( Plugin::capability() ) ) {
+			return false;
+		}
+
+		/**
+		 * Filters whether the assistant panel is offered on this admin screen.
+		 *
+		 * @param bool            $show   Whether to show it. Default true.
+		 * @param \WP_Screen|null $screen Current screen.
+		 */
+		return (bool) apply_filters( 'ai_admin_assistant_show_panel', true, get_current_screen() );
+	}
+
+	/**
+	 * Enqueue the chat's style, script and settings.
+	 *
+	 * @return void
+	 */
+	private function enqueue_chat_assets(): void {
 		wp_enqueue_style(
 			'ai-admin-assistant-admin',
 			AI_ADMIN_ASSISTANT_URL . 'assets/css/admin.css',

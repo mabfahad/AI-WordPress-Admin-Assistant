@@ -98,6 +98,29 @@ class AdminPage {
 			<?php endif; ?>
 
 			<div class="ai-admin-assistant__layout">
+			<?php $this->render_chat( $configured ); ?>
+
+			<?php if ( self::saves_conversations() ) : ?>
+				<nav class="ai-admin-assistant__recent" aria-labelledby="ai-admin-assistant-recent-title">
+					<h2 id="ai-admin-assistant-recent-title"><?php esc_html_e( 'Recent conversations', 'ai-admin-assistant' ); ?></h2>
+					<ul id="ai-admin-assistant-recent"></ul>
+					<p class="ai-admin-assistant__recent-empty description"><?php esc_html_e( 'Your conversations are saved here.', 'ai-admin-assistant' ); ?></p>
+				</nav>
+			<?php endif; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the conversation and the message form.
+	 *
+	 * @param bool $configured Whether a provider is set up.
+	 *
+	 * @return void
+	 */
+	private function render_chat( bool $configured ): void {
+		?>
 			<div class="ai-admin-assistant__chat">
 				<div
 					id="ai-admin-assistant-messages"
@@ -149,15 +172,42 @@ class AdminPage {
 					</div>
 				</form>
 			</div>
+		<?php
+	}
 
-			<?php if ( self::saves_conversations() ) : ?>
-				<nav class="ai-admin-assistant__recent" aria-labelledby="ai-admin-assistant-recent-title">
-					<h2 id="ai-admin-assistant-recent-title"><?php esc_html_e( 'Recent conversations', 'ai-admin-assistant' ); ?></h2>
-					<ul id="ai-admin-assistant-recent"></ul>
-					<p class="ai-admin-assistant__recent-empty description"><?php esc_html_e( 'Your conversations are saved here.', 'ai-admin-assistant' ); ?></p>
-				</nav>
-			<?php endif; ?>
+	/**
+	 * Render the slide-over panel shown on other admin screens.
+	 *
+	 * @return void
+	 */
+	public function render_panel(): void {
+		$configured = $this->settings->is_configured();
+		?>
+		<div
+			id="ai-admin-assistant-panel"
+			class="ai-admin-assistant ai-admin-assistant--panel"
+			role="dialog"
+			aria-labelledby="ai-admin-assistant-panel-title"
+			hidden
+		>
+			<div class="ai-admin-assistant__panel-header">
+				<h2 id="ai-admin-assistant-panel-title"><?php esc_html_e( 'AI Assistant', 'ai-admin-assistant' ); ?></h2>
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::MENU_SLUG ) ); ?>">
+					<?php esc_html_e( 'Full screen', 'ai-admin-assistant' ); ?>
+				</a>
+				<button type="button" class="ai-admin-assistant__panel-close" aria-label="<?php esc_attr_e( 'Close the assistant', 'ai-admin-assistant' ); ?>">
+					<span class="dashicons dashicons-no-alt" aria-hidden="true"></span>
+				</button>
 			</div>
+
+			<?php if ( $configured ) : ?>
+				<?php $this->render_chat( true ); ?>
+			<?php else : ?>
+				<p class="ai-admin-assistant__panel-setup">
+					<?php esc_html_e( 'The assistant is not set up yet.', 'ai-admin-assistant' ); ?>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::MENU_SLUG ) ); ?>"><?php esc_html_e( 'Open the assistant', 'ai-admin-assistant' ); ?></a>
+				</p>
+			<?php endif; ?>
 		</div>
 		<?php
 	}

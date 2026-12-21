@@ -85,6 +85,13 @@ class AssistantController {
 						'sanitize_callback' => 'sanitize_textarea_field',
 						'validate_callback' => array( $this, 'validate_message' ),
 					),
+					'screen'          => array(
+						'description'       => __( 'Title and address of the admin screen the user asked from.', 'ai-admin-assistant' ),
+						'type'              => 'string',
+						'default'           => '',
+						'maxLength'         => 500,
+						'sanitize_callback' => 'sanitize_text_field',
+					),
 					'conversation_id' => array(
 						'description' => __( 'Saved conversation to add this exchange to; 0 starts a new one.', 'ai-admin-assistant' ),
 						'type'        => 'integer',
@@ -208,7 +215,7 @@ class AssistantController {
 			}
 
 			$message = (string) $request->get_param( 'message' );
-			$reply   = $orchestrator->respond( $message, $history );
+			$reply   = $orchestrator->respond( $message, $history, (string) $request->get_param( 'screen' ) );
 			$data    = array_merge( array( 'success' => true ), $reply->to_array() );
 
 			$data['conversation_id'] = $this->save( (int) $request->get_param( 'conversation_id' ), $message, $data );

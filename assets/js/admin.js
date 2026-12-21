@@ -236,6 +236,7 @@
 		const stop = document.getElementById( 'ai-admin-assistant-stop' );
 		const recent = document.getElementById( 'ai-admin-assistant-recent' );
 		const idKey = config.storageKey + ':conversation';
+		const inPanel = !! form?.closest( '.ai-admin-assistant--panel' );
 
 		if ( ! form || ! input || ! messages ) {
 			return;
@@ -430,7 +431,13 @@
 						'Content-Type': 'application/json',
 						'X-WP-Nonce': config.nonce,
 					},
-					body: JSON.stringify( { message, history: previous, conversation_id: conversationId } ),
+					body: JSON.stringify( {
+						message,
+						history: previous,
+						conversation_id: conversationId,
+						// In the panel, tell the assistant which screen the question comes from.
+						screen: inPanel ? ( document.title + ' — ' + window.location.pathname + window.location.search ).slice( 0, 500 ) : '',
+					} ),
 					signal: controller.signal,
 				} );
 
