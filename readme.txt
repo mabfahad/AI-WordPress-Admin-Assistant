@@ -4,7 +4,7 @@ Tags: ai, assistant, chatgpt, claude, openrouter
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,8 @@ Click **Connect with OpenRouter** to connect in one step: you sign in at OpenRou
 
 You can also use OpenAI, Anthropic (Claude) or Google Gemini directly with your own API key. The model is configurable for each provider.
 
+To keep site data on your own infrastructure, run an open model with Ollama, LM Studio or another OpenAI-compatible server and enter its address. No account or API key is needed; pick a model that supports tool calling.
+
 **Read-only and permission-aware**
 
 The assistant cannot change your site. Every tool requires a WordPress capability, and the assistant can only use the tools the signed-in user is allowed to use, so it never sees more than that user could see in the admin.
@@ -59,6 +61,19 @@ Administrators always can. On the settings page you can also allow other roles, 
 
 AI Assistant → Activity lists every tool the assistant ran, who asked, and the arguments the model chose.
 
+**Weekly report**
+
+Enter one or more e-mail addresses under "Weekly report" and every Monday at 8:00 the assistant e-mails a short report: pending updates, comments to moderate, Site Health issues, recent PHP errors, overdue scheduled events and, with WooCommerce, the week's orders and revenue against the week before, failed orders and low stock. It runs with the permissions of the administrator who saved the setting. **Send now** sends one straight away.
+
+**Tables and exports**
+
+Tables in answers have a **Download CSV** link.
+
+**WP-CLI**
+
+* `wp ai-assistant ask "Which plugins have updates?" --user=admin` prints the answer. Add `--format=json` for the tools used as well.
+* `wp ai-assistant report` sends the weekly report now.
+
 **For developers**
 
 * `ai_admin_assistant_register_tools` action: register your own tools (implement `AIAdminAssistant\Tools\ToolInterface`).
@@ -73,12 +88,13 @@ AI Assistant → Activity lists every tool the assistant ran, who asked, and the
 * `ai_admin_assistant_save_conversations` filter: return false to stop saving conversations.
 * `ai_admin_assistant_retention_days` filter: days to keep conversations and the activity log (default: the setting, 90).
 * `ai_admin_assistant_show_panel` filter: return false to hide the assistant panel on a screen.
+* `ai_admin_assistant_report_prompt` filter: the question the weekly report answers.
 
 == External services ==
 
-This plugin sends data to one third-party AI service: the provider you select on the settings page. Nothing is sent until an administrator adds an API key and a user sends a message.
+This plugin sends data to one third-party AI service: the provider you select on the settings page. Nothing is sent until an administrator adds an API key and a user sends a message or turns on the weekly report. With a local model server, requests go only to the address you enter and no third-party service is used.
 
-When a user sends a message, the plugin sends that message, the earlier messages of the same conversation, a short system prompt (site name, home URL, date, the user's admin language and, when asked from the panel, the title and address of the current admin screen) and the definitions of the tools the user may use. When the model asks for site data, the plugin runs the matching read-only tool and sends its output (for example plugin names and versions, post titles, user and commenter names, order totals) back to the same provider. Requests are sent only when a user asks the assistant something in the admin, and from the settings screen when an administrator clicks Test connection, which sends one short fixed prompt and no site data, or opens a Model field, which loads the provider's list of models and sends no site data.
+When a user sends a message, the plugin sends that message, the earlier messages of the same conversation, a short system prompt (site name, home URL, date, the user's admin language and, when asked from the panel, the title and address of the current admin screen) and the definitions of the tools the user may use. When the model asks for site data, the plugin runs the matching read-only tool and sends its output (for example plugin names and versions, post titles, user and commenter names, order totals) back to the same provider. Requests are sent only when a user asks the assistant something in the admin or with WP-CLI, once a week when the weekly report is turned on (the report then goes by e-mail through WordPress to the addresses entered), and from the settings screen when an administrator clicks Test connection, which sends one short fixed prompt and no site data, or opens a Model field, which loads the provider's list of models and sends no site data.
 
 * **OpenAI** (when OpenAI is selected): requests go to `https://api.openai.com/v1/responses`. [Terms of use](https://openai.com/policies/terms-of-use/), [Privacy policy](https://openai.com/policies/privacy-policy/).
 * **Anthropic** (when Anthropic is selected): requests go to `https://api.anthropic.com/v1/messages`. [Commercial terms](https://www.anthropic.com/legal/commercial-terms), [Privacy policy](https://www.anthropic.com/legal/privacy).
@@ -97,6 +113,7 @@ To keep API keys out of the database, define them in `wp-config.php` instead:
 `define( 'AI_ADMIN_ASSISTANT_ANTHROPIC_API_KEY', '...' );`
 `define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', '...' );`
 `define( 'AI_ADMIN_ASSISTANT_OPENROUTER_API_KEY', '...' );`
+`define( 'AI_ADMIN_ASSISTANT_LOCAL_API_KEY', '...' );` (only if your local server checks one)
 
 == Frequently Asked Questions ==
 
@@ -116,6 +133,14 @@ In your WordPress database, per user. Each user only sees their own. They are de
 
 The plugin stores each staff user's conversations and a log of the tools that ran for them, and deletes both after the retention period you set. Both are included in Tools > Export Personal Data and Erase Personal Data, and are deleted with the user account. E-mail addresses, IP addresses and customer contact details are never sent to the AI provider. The plugin adds suggested text to Settings > Privacy > Policy Guide describing what is sent and stored, so you can add it to your privacy policy. You remain responsible for having an agreement with the AI provider you choose.
 
+= Can I use a local model? =
+
+Yes. Select "Local model (Ollama, LM Studio)", enter the server's OpenAI-compatible address as seen from your web server, for example `http://localhost:11434/v1` for Ollama, and a model that supports tool calling, such as `qwen3`. Click Test connection to check it. Small models answer slowly on modest hardware and may choose tools less reliably than hosted models.
+
+= The weekly report did not arrive. =
+
+It relies on WP-Cron and on WordPress being able to send e-mail. Click **Send now** on the settings page: it reports the reason if it fails. On low-traffic sites, set up a real cron job so scheduled events run on time.
+
 = Is there a usage limit? =
 
 Each user can send 60 questions an hour by default, to protect your AI provider bill. Change it with the `ai_admin_assistant_rate_limit` filter.
@@ -125,6 +150,13 @@ Each user can send 60 questions an hour by default, to protect your AI provider 
 The defaults are current general-purpose models. You can enter any model ID your provider account supports. If a model rejects a custom temperature, leave the Temperature setting empty.
 
 == Changelog ==
+
+= 1.3.0 =
+* Local models: use Ollama, LM Studio or any OpenAI-compatible server on your own infrastructure.
+* Weekly report by e-mail, with Send now.
+* Download CSV under tables in answers.
+* WP-CLI: `wp ai-assistant ask` and `wp ai-assistant report`.
+* Scheduled events are cleared when the plugin is deactivated.
 
 = 1.2.0 =
 * Open the assistant from any admin screen: toolbar item, command palette (Ctrl/Cmd+K) and a panel beside the screen. It knows which screen you asked from.
@@ -158,6 +190,9 @@ The defaults are current general-purpose models. You can enter any model ID your
 * Uninstall removes the plugin's settings.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Local models, a weekly e-mail report, CSV downloads and WP-CLI commands. If you turn on the report, add its sentence from the updated privacy policy text.
 
 = 1.2.0 =
 The assistant on every admin screen, saved conversations, live progress, four new tools, an activity log and role access. Conversations are now stored on your site; review the updated privacy policy text.

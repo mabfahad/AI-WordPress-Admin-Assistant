@@ -2,9 +2,10 @@
 
 An AI assistant for the WordPress admin. Ask questions about your site in plain language; the assistant calls read-only, permission-aware tools to fetch real site data before answering.
 
-- **Providers:** OpenRouter (one-click connect), OpenAI (Responses API), Anthropic (Messages API) and Google Gemini (Interactions API), each with configurable model and a Test connection button.
+- **Providers:** OpenRouter (one-click connect), OpenAI (Responses API), Anthropic (Messages API), Google Gemini (Interactions API) and local models through Ollama, LM Studio or any OpenAI-compatible server, each with configurable model and a Test connection button.
 - **Everywhere in the admin:** full-screen chat, plus a panel on every screen from the toolbar or the command palette (Ctrl/Cmd+K), with live "looking up…" progress and saved conversations.
 - **Tools:** site info, posts/pages, plugins, themes, updates, users, comments, Site Health, PHP error log, WP-Cron events, SEO overview (Yoast/Rank Math), and WooCommerce stats, orders and products.
+- **Reports and automation:** weekly site report by e-mail, Download CSV on tables in answers, and `wp ai-assistant ask` / `wp ai-assistant report` WP-CLI commands.
 - **Safe by design:** tools are read-only, each requires a capability, the assistant only gets the tools the current user may use, and personal data such as e-mail addresses is left out.
 - **Privacy and control:** role access setting, activity log of every tool call, retention period for conversations and activity, personal data export/erase, suggested privacy policy text, and an hourly per-user question limit.
 

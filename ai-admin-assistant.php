@@ -3,7 +3,7 @@
  * Plugin Name:       AI Admin Assistant
  * Plugin URI:        https://github.com/mabfahad/AI-WordPress-Admin-Assistant
  * Description:       An AI assistant for WordPress administrators that answers questions about your site using read-only, permission-aware tools.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Md Abdullah Al Fahad
@@ -17,7 +17,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AI_ADMIN_ASSISTANT_VERSION', '1.2.0' );
+define( 'AI_ADMIN_ASSISTANT_VERSION', '1.3.0' );
 define( 'AI_ADMIN_ASSISTANT_FILE', __FILE__ );
 define( 'AI_ADMIN_ASSISTANT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'AI_ADMIN_ASSISTANT_URL', plugin_dir_url( __FILE__ ) );

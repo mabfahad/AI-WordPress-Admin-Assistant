@@ -7,6 +7,7 @@
 
 namespace AIAdminAssistant;
 
+use AIAdminAssistant\Settings\Settings;
 use AIAdminAssistant\Data\ActivityLog;
 use AIAdminAssistant\Data\ConversationStore;
 use AIAdminAssistant\Data\Schema;
@@ -226,9 +227,13 @@ class Privacy {
 			return;
 		}
 
-		$content  = '<p class="privacy-policy-tutorial">' . esc_html__( 'AI Admin Assistant is used only by logged-in staff in the WordPress admin. Adjust this text to name the AI provider you selected in its settings.', 'ai-admin-assistant' ) . '</p>';
+		$content  = '<p class="privacy-policy-tutorial">' . esc_html__( 'AI Admin Assistant is used only by logged-in staff in the WordPress admin. Adjust this text to name the AI provider you selected in its settings. If you use a local model on your own server, say so instead: the data then stays on your infrastructure.', 'ai-admin-assistant' ) . '</p>';
 		$content .= '<p><strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'ai-admin-assistant' ) . '</strong> ';
 		$content .= esc_html__( 'Our staff can use an AI assistant in the website admin to answer questions about the site. When they do, their question and the site data needed to answer it are sent to our AI service provider. This data can include names and usernames of registered users, the names of people who left comments together with an excerpt of the comment, and order details such as totals, status and billing country. E-mail addresses, IP addresses and customer contact details are not sent. The provider processes this data to generate the answer, under its own terms and privacy policy.', 'ai-admin-assistant' );
+		if ( array() !== ( new Settings() )->get_report_recipients() ) {
+			$content .= ' ' . esc_html__( 'Once a week the assistant also writes a short report on the site from the same kind of data, which is e-mailed to the staff addresses chosen in its settings.', 'ai-admin-assistant' );
+		}
+
 		$content .= ' ' . esc_html( $this->retention_sentence() );
 		$content .= '</p>';
 
