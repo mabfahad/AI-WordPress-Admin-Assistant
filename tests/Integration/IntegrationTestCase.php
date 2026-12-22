@@ -53,10 +53,19 @@ abstract class IntegrationTestCase extends \PHPUnit\Framework\TestCase {
 			( new \AIAdminAssistant\Data\ConversationStore() )->delete_for_user( $id );
 		}
 
+		// Restore the exact saved value: the settings sanitizer would keep
+		// API keys a test stored when the saved value has none.
+		$sanitizers = $GLOBALS['wp_filter'][ 'sanitize_option_' . Settings::OPTION_NAME ] ?? null;
+		unset( $GLOBALS['wp_filter'][ 'sanitize_option_' . Settings::OPTION_NAME ] );
+
 		if ( null === $this->saved_settings ) {
 			delete_option( Settings::OPTION_NAME );
 		} else {
 			update_option( Settings::OPTION_NAME, $this->saved_settings );
+		}
+
+		if ( null !== $sanitizers ) {
+			$GLOBALS['wp_filter'][ 'sanitize_option_' . Settings::OPTION_NAME ] = $sanitizers;
 		}
 
 		wp_set_current_user( $this->saved_user );
