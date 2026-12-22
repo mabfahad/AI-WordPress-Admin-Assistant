@@ -38,10 +38,11 @@ class AIProviderFactory {
 		$api_key = $this->settings->get_api_key( $id );
 
 		$provider = match ( $id ) {
-			'anthropic' => new AnthropicProvider( $api_key ),
-			'gemini'    => new GeminiProvider( $api_key ),
+			'anthropic'  => new AnthropicProvider( $api_key ),
+			'gemini'     => new GeminiProvider( $api_key ),
 			'openrouter' => new OpenRouterProvider( $api_key ),
-			default     => new OpenAIProvider( $api_key ),
+			'local'      => new LocalProvider( $this->settings->get_local_base_url(), $api_key ),
+			default      => new OpenAIProvider( $api_key ),
 		};
 
 		/**

@@ -9,6 +9,7 @@ namespace AIAdminAssistant\Settings;
 
 use AIAdminAssistant\AI\AnthropicProvider;
 use AIAdminAssistant\AI\GeminiProvider;
+use AIAdminAssistant\AI\LocalProvider;
 use AIAdminAssistant\AI\OpenAIProvider;
 use AIAdminAssistant\AI\OpenRouterProvider;
 
@@ -24,6 +25,7 @@ defined( 'ABSPATH' ) || exit;
  *     define( 'AI_ADMIN_ASSISTANT_ANTHROPIC_API_KEY', '...' );
  *     define( 'AI_ADMIN_ASSISTANT_GEMINI_API_KEY', '...' );
  *     define( 'AI_ADMIN_ASSISTANT_OPENROUTER_API_KEY', '...' );
+ *     define( 'AI_ADMIN_ASSISTANT_LOCAL_API_KEY', '...' );
  *
  * A defined constant takes precedence over the stored value.
  */
@@ -56,6 +58,9 @@ class Settings {
 			'gemini_model'       => GeminiProvider::DEFAULT_MODEL,
 			'openrouter_api_key' => '',
 			'openrouter_model'   => OpenRouterProvider::DEFAULT_MODEL,
+			'local_base_url'     => '',
+			'local_api_key'      => '',
+			'local_model'        => LocalProvider::DEFAULT_MODEL,
 			'temperature'        => '',
 			'roles'              => array(),
 			'retention_days'     => 90,
@@ -107,6 +112,7 @@ class Settings {
 			'anthropic'  => 'Anthropic (Claude)',
 			'gemini'     => 'Google Gemini',
 			'openrouter' => 'OpenRouter',
+			'local'      => __( 'Local model (Ollama, LM Studio)', 'ai-admin-assistant' ),
 		);
 	}
 
@@ -194,11 +200,34 @@ class Settings {
 	}
 
 	/**
-	 * Whether the selected provider has an API key.
+	 * Address of the local model server, or empty.
+	 *
+	 * @return string
+	 */
+	public function get_local_base_url(): string {
+		return trim( (string) $this->get( 'local_base_url', '' ) );
+	}
+
+	/**
+	 * Whether a provider has what it needs to be used: an API key, or for a
+	 * local server its address.
+	 *
+	 * @param string $provider Provider ID.
+	 *
+	 * @return bool
+	 */
+	public function is_provider_ready( string $provider ): bool {
+		return 'local' === $provider
+			? '' !== $this->get_local_base_url()
+			: '' !== $this->get_api_key( $provider );
+	}
+
+	/**
+	 * Whether the selected provider is ready to use.
 	 *
 	 * @return bool
 	 */
 	public function is_configured(): bool {
-		return '' !== $this->get_api_key( $this->get_provider() );
+		return $this->is_provider_ready( $this->get_provider() );
 	}
 }

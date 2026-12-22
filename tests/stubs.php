@@ -193,3 +193,13 @@ function wp_remote_retrieve_response_code( $response ) {
 function wp_remote_retrieve_body( $response ) {
 	return $response['body'] ?? '';
 }
+
+function untrailingslashit( $value ) {
+	return rtrim( $value, '/\\' );
+}
+
+function esc_url_raw( $url, $protocols = null ) {
+	$scheme = strtolower( (string) parse_url( $url, PHP_URL_SCHEME ) );
+
+	return ( null === $protocols || in_array( $scheme, $protocols, true ) ) ? $url : '';
+}

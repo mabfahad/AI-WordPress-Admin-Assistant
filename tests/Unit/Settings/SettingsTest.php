@@ -7,6 +7,7 @@ namespace AIAdminAssistant\Tests\Unit\Settings;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\AI\AnthropicProvider;
 use AIAdminAssistant\AI\GeminiProvider;
+use AIAdminAssistant\AI\LocalProvider;
 use AIAdminAssistant\AI\OpenAIProvider;
 use AIAdminAssistant\Settings\Settings;
 use AIAdminAssistant\Settings\SettingsPage;
@@ -133,6 +134,32 @@ final class SettingsTest extends TestCase {
 		$this->assertSame( array( 'editor', 'shop_manager' ), $output['roles'] );
 		$this->assertSame( array(), $page->sanitize( array() )['roles'], 'No boxes ticked means no extra roles.' );
 		$this->assertSame( $output, $page->sanitize( $output ), 'Sanitizing twice changes nothing.' );
+	}
+
+	public function test_sanitize_local_server_address(): void {
+		$page = new SettingsPage( new Settings() );
+
+		$this->assertSame( 'http://localhost:11434/v1', $page->sanitize( array( 'local_base_url' => ' http://localhost:11434/v1/ ' ) )['local_base_url'] );
+		$this->assertSame( '', $page->sanitize( array( 'local_base_url' => 'file:///etc/passwd' ) )['local_base_url'] );
+
+		$this->store( array( 'local_base_url' => 'http://ollama:11434/v1' ) );
+		$this->assertSame( 'http://ollama:11434/v1', $page->sanitize( array() )['local_base_url'], 'A form without the field keeps the saved address.' );
+	}
+
+	public function test_local_provider_is_ready_with_an_address_and_no_key(): void {
+		$settings = new Settings();
+		$this->assertFalse( $settings->is_provider_ready( 'local' ) );
+
+		$this->store(
+			array(
+				'provider'       => 'local',
+				'local_base_url' => 'http://localhost:1234/v1',
+			)
+		);
+
+		$this->assertTrue( $settings->is_provider_ready( 'local' ) );
+		$this->assertTrue( $settings->is_configured() );
+		$this->assertInstanceOf( LocalProvider::class, ( new AIProviderFactory( $settings ) )->make() );
 	}
 
 	public function test_sanitize_accepts_non_array_input(): void {

@@ -107,9 +107,10 @@ class ConnectionController {
 	public function models( WP_REST_Request $request ) {
 		$id = (string) $request->get_param( 'provider' );
 
-		// Keyed by the API key too, so a new key gets a fresh list.
-		$cache  = self::MODELS_TRANSIENT . $id . '_' . substr( md5( $this->settings->get_api_key( $id ) ), 0, 8 );
-		$models = get_transient( $cache );
+		// Keyed by the key and server address too, so a new connection gets a fresh list.
+		$connection = $this->settings->get_api_key( $id ) . ( 'local' === $id ? $this->settings->get_local_base_url() : '' );
+		$cache      = self::MODELS_TRANSIENT . $id . '_' . substr( md5( $connection ), 0, 8 );
+		$models     = get_transient( $cache );
 
 		if ( ! is_array( $models ) ) {
 			try {
@@ -143,11 +144,13 @@ class ConnectionController {
 		$id    = (string) $request->get_param( 'provider' );
 		$label = $this->settings->get_providers()[ $id ] ?? $id;
 
-		if ( '' === $this->settings->get_api_key( $id ) ) {
+		if ( ! $this->settings->is_provider_ready( $id ) ) {
 			return new WP_Error(
 				'ai_admin_assistant_no_key',
-				/* translators: %s: provider name. */
-				sprintf( __( 'No %s API key is saved yet. Save one first.', 'ai-admin-assistant' ), $label ),
+				'local' === $id
+					? __( 'No server address is saved yet. Save one first.', 'ai-admin-assistant' )
+					/* translators: %s: provider name. */
+					: sprintf( __( 'No %s API key is saved yet. Save one first.', 'ai-admin-assistant' ), $label ),
 				array( 'status' => 400 )
 			);
 		}

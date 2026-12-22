@@ -88,6 +88,9 @@ class SettingsPage {
 			$output[ $model_field ] = '' !== $model ? $model : Settings::defaults()[ $model_field ];
 		}//end foreach
 
+		$base_url                 = isset( $input['local_base_url'] ) ? esc_url_raw( trim( (string) $input['local_base_url'] ), array( 'http', 'https' ) ) : (string) $current['local_base_url'];
+		$output['local_base_url'] = untrailingslashit( $base_url );
+
 		$temperature           = isset( $input['temperature'] ) ? trim( (string) $input['temperature'] ) : '';
 		$output['temperature'] = ( '' === $temperature || ! is_numeric( $temperature ) )
 			? ''
@@ -279,6 +282,13 @@ class SettingsPage {
 				'terms'       => 'https://www.anthropic.com/legal/commercial-terms',
 				'privacy'     => 'https://www.anthropic.com/legal/privacy',
 			),
+			'local'      => array(
+				'icon'        => 'L',
+				'description' => __( 'An open model running on your own server with Ollama, LM Studio or another OpenAI-compatible server. No account needed, and site data never leaves your infrastructure. Pick a model that supports tool calling.', 'ai-admin-assistant' ),
+				'key_url'     => '',
+				'terms'       => '',
+				'privacy'     => '',
+			),
 			'gemini'     => array(
 				'icon'        => 'G',
 				'description' => __( 'Gemini models through the Gemini Interactions API.', 'ai-admin-assistant' ),
@@ -310,14 +320,18 @@ class SettingsPage {
 	private function render_provider_card( string $id, string $label, array $settings, bool $active ): void {
 		$details     = $this->provider_details( $id );
 		$constant    = $this->settings->is_api_key_constant( $id );
-		$connected   = '' !== $this->settings->get_api_key( $id );
+		$connected   = $this->settings->is_provider_ready( $id );
 		$is_oauth    = 'openrouter' === $id && null !== $this->openrouter;
 		$radio_id    = 'ai-admin-assistant-provider-' . $id;
 		$classes     = 'aiaa-provider aiaa-provider--' . $id . ( $active ? ' is-active' : '' ) . ( $connected ? ' is-connected' : '' );
-		$status_text = $connected
-			? ( $constant ? __( 'Key in wp-config.php', 'ai-admin-assistant' ) : ( $is_oauth ? __( 'Connected', 'ai-admin-assistant' ) : __( 'Key saved', 'ai-admin-assistant' ) ) )
-			: ( $active ? __( 'Selected, but not connected yet', 'ai-admin-assistant' ) : __( 'Not connected', 'ai-admin-assistant' ) );
-		$status_mod  = $connected ? 'on' : ( $active ? 'warn' : 'off' );
+		$status_text = match ( true ) {
+			! $connected   => $active ? __( 'Selected, but not connected yet', 'ai-admin-assistant' ) : __( 'Not connected', 'ai-admin-assistant' ),
+			'local' === $id => __( 'Server address saved', 'ai-admin-assistant' ),
+			$constant      => __( 'Key in wp-config.php', 'ai-admin-assistant' ),
+			$is_oauth      => __( 'Connected', 'ai-admin-assistant' ),
+			default        => __( 'Key saved', 'ai-admin-assistant' ),
+		};
+		$status_mod = $connected ? 'on' : ( $active ? 'warn' : 'off' );
 		?>
 		<div class="<?php echo esc_attr( $classes ); ?>">
 			<div class="aiaa-provider__header">
@@ -350,13 +364,20 @@ class SettingsPage {
 			<details class="aiaa-provider__config" <?php echo ( $active && ! $connected && ! $is_oauth ) ? 'open' : ''; ?>>
 				<summary>
 					<?php
-					echo esc_html(
-						$is_oauth
-							? __( 'API key and model', 'ai-admin-assistant' )
-							: __( 'Configure API key and model', 'ai-admin-assistant' )
-					);
+					if ( 'local' === $id ) {
+						esc_html_e( 'Configure server and model', 'ai-admin-assistant' );
+					} else {
+						echo esc_html(
+							$is_oauth
+								? __( 'API key and model', 'ai-admin-assistant' )
+								: __( 'Configure API key and model', 'ai-admin-assistant' )
+						);
+					}
 					?>
 				</summary>
+				<?php if ( 'local' === $id ) : ?>
+					<?php $this->render_base_url_field( $settings ); ?>
+				<?php endif; ?>
 				<?php $this->render_key_field( $id, $label, $settings ); ?>
 				<?php $this->render_model_field( $id, $label, $settings ); ?>
 			</details>
@@ -487,8 +508,12 @@ class SettingsPage {
 		<p class="aiaa-field">
 			<label for="<?php echo esc_attr( $field_id ); ?>">
 				<?php
-				/* translators: %s: provider name. */
-				echo esc_html( sprintf( __( '%s API key', 'ai-admin-assistant' ), $label ) );
+				echo esc_html(
+					'local' === $id
+						? __( 'API key (optional)', 'ai-admin-assistant' )
+						/* translators: %s: provider name. */
+						: sprintf( __( '%s API key', 'ai-admin-assistant' ), $label )
+				);
 				?>
 			</label>
 			<?php if ( $this->settings->is_api_key_constant( $id ) ) : ?>
@@ -536,6 +561,40 @@ class SettingsPage {
 	}
 
 	/**
+	 * Render the server address field of the local provider.
+	 *
+	 * @param array $settings Current settings.
+	 *
+	 * @return void
+	 */
+	private function render_base_url_field( array $settings ): void {
+		?>
+		<p class="aiaa-field">
+			<label for="ai-admin-assistant-local_base_url"><?php esc_html_e( 'Server address', 'ai-admin-assistant' ); ?></label>
+			<input
+				id="ai-admin-assistant-local_base_url"
+				type="url"
+				class="regular-text code"
+				name="<?php echo esc_attr( Settings::OPTION_NAME . '[local_base_url]' ); ?>"
+				value="<?php echo esc_attr( $settings['local_base_url'] ); ?>"
+				placeholder="http://localhost:11434/v1"
+				spellcheck="false"
+			/>
+			<span class="description">
+				<?php
+				printf(
+					/* translators: 1: Ollama address, 2: LM Studio address. */
+					esc_html__( 'The OpenAI-compatible address as seen from this web server, for example %1$s for Ollama or %2$s for LM Studio.', 'ai-admin-assistant' ),
+					'<code>http://localhost:11434/v1</code>',
+					'<code>http://localhost:1234/v1</code>'
+				);
+				?>
+			</span>
+		</p>
+		<?php
+	}
+
+	/**
 	 * Render the model field of a provider.
 	 *
 	 * @param string $id       Provider ID.
@@ -551,8 +610,12 @@ class SettingsPage {
 		<p class="aiaa-field">
 			<label for="<?php echo esc_attr( $field_id ); ?>">
 				<?php
-				/* translators: %s: provider name. */
-				echo esc_html( sprintf( __( '%s model', 'ai-admin-assistant' ), $label ) );
+				echo esc_html(
+					'local' === $id
+						? __( 'Model', 'ai-admin-assistant' )
+						/* translators: %s: provider name. */
+						: sprintf( __( '%s model', 'ai-admin-assistant' ), $label )
+				);
 				?>
 			</label>
 			<input
@@ -604,7 +667,6 @@ class SettingsPage {
 		);
 
 		$planned = array(
-			array( __( 'Local models (Ollama, LM Studio)', 'ai-admin-assistant' ), __( 'Run an open model on your own server. No API key, and data stays on your infrastructure.', 'ai-admin-assistant' ) ),
 			array( __( 'WordPress AI Client', 'ai-admin-assistant' ), __( 'Use the AI connection configured in WordPress 7.0+ core, shared by every plugin.', 'ai-admin-assistant' ) ),
 			array( __( 'Azure OpenAI and Amazon Bedrock', 'ai-admin-assistant' ), __( 'Enterprise deployments in your own cloud account and region.', 'ai-admin-assistant' ) ),
 		);
