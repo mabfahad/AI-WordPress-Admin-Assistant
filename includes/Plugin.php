@@ -106,7 +106,8 @@ class Plugin {
 		( new Schema() )->register();
 		( new ActivityLog() )->register();
 		( new ConversationStore() )->register();
-		( new WeeklyReport( $this->settings, fn() => $this->make_orchestrator() ) )->register();
+		$report = new WeeklyReport( $this->settings, fn() => $this->make_orchestrator() );
+		$report->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );
@@ -121,6 +122,10 @@ class Plugin {
 		add_action( 'rest_api_init', array( $controller, 'register_routes' ) );
 		add_action( 'rest_api_init', array( new ConnectionController( $this->settings ), 'register_routes' ) );
 		add_action( 'rest_api_init', array( new ConversationController( new ConversationStore() ), 'register_routes' ) );
+
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			\WP_CLI::add_command( 'ai-assistant', new CLI( fn() => $this->make_orchestrator(), $report ) );
+		}
 	}
 
 	/**
