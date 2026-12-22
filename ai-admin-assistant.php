@@ -55,6 +55,15 @@ register_activation_hook(
 	}
 );
 
+// Scheduled events are added again on the next admin page load after reactivation.
+register_deactivation_hook(
+	__FILE__,
+	static function (): void {
+		wp_clear_scheduled_hook( \AIAdminAssistant\Data\Schema::CLEANUP_HOOK );
+		wp_clear_scheduled_hook( \AIAdminAssistant\WeeklyReport::HOOK );
+	}
+);
+
 add_action(
 	'plugins_loaded',
 	static function (): void {

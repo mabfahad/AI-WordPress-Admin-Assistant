@@ -7,6 +7,8 @@
 
 namespace AIAdminAssistant\Settings;
 
+use AIAdminAssistant\WeeklyReport;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -99,6 +101,21 @@ class SettingsPage {
 		$days                     = $input['retention_days'] ?? $current['retention_days'];
 		$output['retention_days'] = is_numeric( $days ) ? max( 0, min( 3650, (int) $days ) ) : 90;
 
+		$output['report_recipients'] = $current['report_recipients'];
+		$output['report_user']       = absint( $input['report_user'] ?? $current['report_user'] );
+
+		if ( array_key_exists( 'report_recipients', $input ) ) {
+			$emails = array_filter( array_map( 'sanitize_email', preg_split( '/[\s,;]+/', (string) $input['report_recipients'] ) ), 'is_email' );
+
+			$output['report_recipients'] = implode( ', ', array_slice( array_unique( $emails ), 0, 10 ) );
+		}
+
+		// The report runs as the administrator who last saved it, so it never
+		// shows more than that person could see.
+		if ( '' !== $output['report_recipients'] && current_user_can( 'manage_options' ) ) {
+			$output['report_user'] = get_current_user_id();
+		}
+
 		$roles           = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
 		$output['roles'] = array_values( array_intersect( $roles, array_keys( $this->assignable_roles() ) ) );
 
@@ -125,6 +142,7 @@ class SettingsPage {
 			// Only screens under Settings show the "Settings saved" notice automatically.
 			settings_errors();
 			$this->render_connect_result();
+			$this->render_report_result();
 			?>
 
 			<p>
@@ -207,6 +225,28 @@ class SettingsPage {
 							</fieldset>
 							<p class="description">
 								<?php esc_html_e( 'Administrators can always use it. Each tool still checks its own capability, so for example an editor is never told about plugin updates and a shop manager only sees store data their role can see.', 'ai-admin-assistant' ); ?>
+							</p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">
+							<label for="ai-admin-assistant-report"><?php esc_html_e( 'Weekly report', 'ai-admin-assistant' ); ?></label>
+						</th>
+						<td>
+							<input
+								id="ai-admin-assistant-report"
+								type="text"
+								class="regular-text"
+								name="<?php echo esc_attr( Settings::OPTION_NAME ); ?>[report_recipients]"
+								value="<?php echo esc_attr( $settings['report_recipients'] ); ?>"
+								placeholder="<?php echo esc_attr( get_option( 'admin_email' ) ); ?>"
+								autocomplete="off"
+							/>
+							<?php if ( '' !== $settings['report_recipients'] ) : ?>
+								<a class="button" href="<?php echo esc_url( WeeklyReport::send_now_url() ); ?>"><?php esc_html_e( 'Send now', 'ai-admin-assistant' ); ?></a>
+							<?php endif; ?>
+							<p class="description">
+								<?php esc_html_e( 'E-mail addresses, separated by commas, that get a short site report every Monday morning: updates, comments to moderate, Site Health, errors and, with WooCommerce, the week\'s sales. Leave empty to turn it off. The report uses the AI provider and runs with the permissions of the administrator who last saved this setting.', 'ai-admin-assistant' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -488,6 +528,39 @@ class SettingsPage {
 				'dismissible' => true,
 			)
 		);
+	}
+
+	/**
+	 * Show the result of "Send now".
+	 *
+	 * @return void
+	 */
+	private function render_report_result(): void {
+		// Display only: the value is compared with fixed strings.
+		$result = isset( $_GET[ WeeklyReport::RESULT_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ WeeklyReport::RESULT_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( 'sent' === $result ) {
+			wp_admin_notice(
+				__( 'The weekly report was sent.', 'ai-admin-assistant' ),
+				array(
+					'type'        => 'success',
+					'dismissible' => true,
+				)
+			);
+		} elseif ( 'failed' === $result ) {
+			$key   = 'ai_admin_assistant_report_error_' . get_current_user_id();
+			$error = (string) get_transient( $key );
+			delete_transient( $key );
+
+			wp_admin_notice(
+				/* translators: %s: reason. */
+				sprintf( __( 'The weekly report was not sent. %s', 'ai-admin-assistant' ), $error ),
+				array(
+					'type'        => 'error',
+					'dismissible' => true,
+				)
+			);
+		}//end if
 	}
 
 	/**

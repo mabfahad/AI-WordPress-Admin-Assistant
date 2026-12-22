@@ -106,6 +106,7 @@ class Plugin {
 		( new Schema() )->register();
 		( new ActivityLog() )->register();
 		( new ConversationStore() )->register();
+		( new WeeklyReport( $this->settings, fn() => $this->make_orchestrator() ) )->register();
 
 		add_action( 'admin_menu', array( $admin_menu, 'register' ) );
 		add_action( 'admin_init', array( $settings_page, 'register' ) );

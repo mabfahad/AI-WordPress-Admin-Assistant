@@ -8,7 +8,7 @@
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 /**
- * Delete the plugin's tables, settings, scheduled cleanup and transients
+ * Delete the plugin's tables, settings, scheduled events and transients
  * (rate-limit counters, pending OpenRouter connections, cached key usage
  * and model lists) for the current site.
  *
@@ -20,6 +20,7 @@ function ai_admin_assistant_uninstall_site(): void {
 	delete_option( 'ai_admin_assistant_settings' );
 	delete_option( 'ai_admin_assistant_db_version' );
 	wp_clear_scheduled_hook( 'ai_admin_assistant_cleanup' );
+	wp_clear_scheduled_hook( 'ai_admin_assistant_weekly_report' );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own tables.
 	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i, %i', $wpdb->prefix . 'ai_admin_assistant_activity', $wpdb->prefix . 'ai_admin_assistant_conversations' ) );

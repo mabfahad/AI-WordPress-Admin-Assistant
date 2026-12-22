@@ -64,6 +64,8 @@ class Settings {
 			'temperature'        => '',
 			'roles'              => array(),
 			'retention_days'     => 90,
+			'report_recipients'  => '',
+			'report_user'        => 0,
 		);
 	}
 
@@ -197,6 +199,24 @@ class Settings {
 	 */
 	public function get_roles(): array {
 		return array_values( array_filter( (array) $this->get( 'roles', array() ), 'is_string' ) );
+	}
+
+	/**
+	 * E-mail addresses that get the weekly report. Empty means it is off.
+	 *
+	 * @return string[]
+	 */
+	public function get_report_recipients(): array {
+		return array_values( array_filter( array_map( 'trim', explode( ',', (string) $this->get( 'report_recipients', '' ) ) ) ) );
+	}
+
+	/**
+	 * ID of the administrator the weekly report runs as.
+	 *
+	 * @return int
+	 */
+	public function get_report_user(): int {
+		return (int) $this->get( 'report_user', 0 );
 	}
 
 	/**

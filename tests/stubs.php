@@ -203,3 +203,15 @@ function esc_url_raw( $url, $protocols = null ) {
 
 	return ( null === $protocols || in_array( $scheme, $protocols, true ) ) ? $url : '';
 }
+
+function sanitize_email( $email ) {
+	return trim( (string) $email );
+}
+
+function is_email( $email ) {
+	return false !== filter_var( $email, FILTER_VALIDATE_EMAIL ) ? $email : false;
+}
+
+function get_current_user_id() {
+	return (int) ( $GLOBALS['ai_admin_assistant_test']['user_id'] ?? 0 );
+}
