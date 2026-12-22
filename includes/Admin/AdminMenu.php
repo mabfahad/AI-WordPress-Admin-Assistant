@@ -263,6 +263,7 @@ class AdminMenu {
 					'untitled'      => __( '(untitled)', 'ai-admin-assistant' ),
 					'copy'          => __( 'Copy', 'ai-admin-assistant' ),
 					'copied'        => __( 'Copied', 'ai-admin-assistant' ),
+					'downloadCsv'   => __( 'Download CSV', 'ai-admin-assistant' ),
 					'retry'         => __( 'Try again', 'ai-admin-assistant' ),
 					'stopped'       => __( 'Stopped. The question was not answered.', 'ai-admin-assistant' ),
 					'toolFailed'    => __( '(failed)', 'ai-admin-assistant' ),

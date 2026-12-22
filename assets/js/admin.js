@@ -292,6 +292,11 @@
 
 			if ( 'assistant' === role ) {
 				body.appendChild( renderMarkdown( content ) );
+				body.querySelectorAll( 'table' ).forEach( ( table ) => {
+					const button = actionButton( i18n.downloadCsv, () => downloadCsv( table ) );
+					button.classList.add( 'ai-admin-assistant__csv' );
+					table.after( button );
+				} );
 			} else {
 				const p = document.createElement( 'p' );
 				p.textContent = content;
@@ -366,8 +371,36 @@
 			return button;
 		}
 
+		/**
+		 * Save a rendered table as a CSV file.
+		 *
+		 * @param {HTMLTableElement} table Table.
+		 */
+		function downloadCsv( table ) {
+			const quote = ( text ) => {
+				// Stop spreadsheet apps from running cell text as a formula; plain numbers stay as they are.
+				const formula = /^[=+\-@\t\r]/.test( text ) && ! /^[-+]?\d[\d.,]*%?$/.test( text );
+				const value = formula ? "'" + text : text;
+
+				return '"' + value.replace( /"/g, '""' ) + '"';
+			};
+			const csv = Array.from( table.rows )
+				.map( ( row ) => Array.from( row.cells ).map( ( cell ) => quote( cell.textContent.trim() ) ).join( ',' ) )
+				.join( '\r\n' );
+			// The byte order mark lets Excel detect UTF-8.
+			const url = URL.createObjectURL( new Blob( [ '\ufeff' + csv ], { type: 'text/csv;charset=utf-8' } ) );
+			const link = document.createElement( 'a' );
+
+			link.href = url;
+			link.download = 'ai-assistant-' + new Date().toISOString().slice( 0, 10 ) + '.csv';
+			document.body.appendChild( link );
+			link.click();
+			link.remove();
+			URL.revokeObjectURL( url );
+		}
+
 		async function copyText( text, wrapper ) {
-			const button = wrapper.querySelector( '.ai-admin-assistant__action' );
+			const button = wrapper.querySelector( ':scope > .ai-admin-assistant__action' );
 
 			try {
 				await window.navigator.clipboard.writeText( text );

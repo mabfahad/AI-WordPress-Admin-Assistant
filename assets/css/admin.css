@@ -157,6 +157,10 @@
 	font-size: 12px;
 }
 
+.ai-admin-assistant .ai-admin-assistant__csv {
+	margin: 4px 0 8px;
+}
+
 .ai-admin-assistant__form {
 	display: flex;
 	gap: 12px;
