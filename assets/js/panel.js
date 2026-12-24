@@ -77,6 +77,9 @@
 
 		close?.addEventListener( 'click', hide );
 
+		// The dashboard asks a question: admin.js sends it, this shows the answer.
+		document.addEventListener( 'ai-admin-assistant:ask', () => show() );
+
 		panel.addEventListener( 'keydown', ( event ) => {
 			if ( 'Escape' === event.key ) {
 				event.stopPropagation();

@@ -8,6 +8,7 @@
 namespace AIAdminAssistant;
 
 use AIAdminAssistant\Admin\AdminMenu;
+use AIAdminAssistant\Admin\DashboardPage;
 use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\Dashboard\Brief;
@@ -32,7 +33,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class Plugin {
 
+	// The menu opens on the dashboard; the chat has its own screen.
 	public const MENU_SLUG     = 'ai-admin-assistant';
+	public const CHAT_SLUG     = 'ai-admin-assistant-chat';
 	public const SETTINGS_SLUG = 'ai-admin-assistant-settings';
 	public const ACTIVITY_SLUG = 'ai-admin-assistant-activity';
 
@@ -104,6 +107,7 @@ class Plugin {
 		$settings_page = new SettingsPage( $this->settings, $openrouter );
 		$admin_menu    = new AdminMenu( $this->settings, $settings_page, $openrouter );
 
+		( new DashboardPage( $this->settings ) )->register();
 		$openrouter->register();
 		add_filter( 'user_has_cap', array( $this, 'grant_use_capability' ), 10, 4 );
 		( new Privacy() )->register();

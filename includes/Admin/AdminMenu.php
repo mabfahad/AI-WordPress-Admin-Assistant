@@ -22,6 +22,13 @@ defined( 'ABSPATH' ) || exit;
 class AdminMenu {
 
 	/**
+	 * Hook suffix of the dashboard page.
+	 *
+	 * @var string
+	 */
+	private string $dashboard_hook = '';
+
+	/**
 	 * Hook suffix of the chat page.
 	 *
 	 * @var string
@@ -62,22 +69,33 @@ class AdminMenu {
 	 * @return void
 	 */
 	public function register(): void {
-		$this->chat_hook = (string) add_menu_page(
-			__( 'AI Assistant', 'ai-admin-assistant' ),
+		$dashboard = new DashboardPage( $this->settings );
+
+		$this->dashboard_hook = (string) add_menu_page(
+			__( 'AI Dashboard', 'ai-admin-assistant' ),
 			__( 'AI Assistant', 'ai-admin-assistant' ),
 			Plugin::capability(),
 			Plugin::MENU_SLUG,
-			array( $this, 'render' ),
+			array( $dashboard, 'render' ),
 			'dashicons-format-chat',
 			30
 		);
 
 		add_submenu_page(
 			Plugin::MENU_SLUG,
+			__( 'AI Dashboard', 'ai-admin-assistant' ),
+			__( 'Dashboard', 'ai-admin-assistant' ),
+			Plugin::capability(),
+			Plugin::MENU_SLUG,
+			array( $dashboard, 'render' )
+		);
+
+		$this->chat_hook = (string) add_submenu_page(
+			Plugin::MENU_SLUG,
 			__( 'AI Assistant', 'ai-admin-assistant' ),
 			__( 'Assistant', 'ai-admin-assistant' ),
 			Plugin::capability(),
-			Plugin::MENU_SLUG,
+			Plugin::CHAT_SLUG,
 			array( $this, 'render' )
 		);
 
@@ -130,7 +148,14 @@ class AdminMenu {
 			return;
 		}
 
-		if ( ! $this->shows_panel() ) {
+		$is_dashboard = '' !== $this->dashboard_hook && $hook_suffix === $this->dashboard_hook;
+
+		if ( $is_dashboard || ( 'index.php' === $hook_suffix && current_user_can( Plugin::capability() ) ) ) {
+			( new DashboardPage( $this->settings ) )->enqueue_assets();
+		}
+
+		// The AI dashboard's questions are answered in the panel, so it is always there.
+		if ( ! $is_dashboard && ! $this->shows_panel() ) {
 			return;
 		}
 
@@ -188,7 +213,7 @@ class AdminMenu {
 			array(
 				'id'    => 'ai-admin-assistant',
 				'title' => '<span class="ab-icon dashicons-format-chat" aria-hidden="true"></span><span class="ab-label">' . esc_html__( 'AI Assistant', 'ai-admin-assistant' ) . '</span>',
-				'href'  => admin_url( 'admin.php?page=' . Plugin::MENU_SLUG ),
+				'href'  => admin_url( 'admin.php?page=' . Plugin::CHAT_SLUG ),
 			)
 		);
 	}

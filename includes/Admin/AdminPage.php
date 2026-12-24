@@ -192,7 +192,7 @@ class AdminPage {
 		>
 			<div class="ai-admin-assistant__panel-header">
 				<h2 id="ai-admin-assistant-panel-title"><?php esc_html_e( 'AI Assistant', 'ai-admin-assistant' ); ?></h2>
-				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::MENU_SLUG ) ); ?>">
+				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::CHAT_SLUG ) ); ?>">
 					<?php esc_html_e( 'Full screen', 'ai-admin-assistant' ); ?>
 				</a>
 				<button type="button" class="ai-admin-assistant__panel-close" aria-label="<?php esc_attr_e( 'Close the assistant', 'ai-admin-assistant' ); ?>">
@@ -205,7 +205,7 @@ class AdminPage {
 			<?php else : ?>
 				<p class="ai-admin-assistant__panel-setup">
 					<?php esc_html_e( 'The assistant is not set up yet.', 'ai-admin-assistant' ); ?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::MENU_SLUG ) ); ?>"><?php esc_html_e( 'Open the assistant', 'ai-admin-assistant' ); ?></a>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . Plugin::CHAT_SLUG ) ); ?>"><?php esc_html_e( 'Open the assistant', 'ai-admin-assistant' ); ?></a>
 				</p>
 			<?php endif; ?>
 		</div>

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace AIAdminAssistant\Tests\Integration;
 
+use AIAdminAssistant\Admin\DashboardPage;
 use AIAdminAssistant\Dashboard\Dashboard;
 use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\SettingsPage;
 
 /**
  * Dashboard data, hidden items and the daily brief.
@@ -20,8 +22,20 @@ final class DashboardTest extends IntegrationTestCase {
 			delete_transient( 'ai_admin_assistant_brief_' . $id );
 		}
 		remove_all_filters( 'ai_admin_assistant_attention_items' );
+		remove_action( 'ai_admin_assistant_register_tools', array( $this, 'remove_site_health' ) );
 
 		parent::tearDown();
+	}
+
+	/**
+	 * Site Health is slow and not needed by tests of other parts.
+	 */
+	private function skip_site_health(): void {
+		add_action( 'ai_admin_assistant_register_tools', array( $this, 'remove_site_health' ) );
+	}
+
+	public function remove_site_health( \AIAdminAssistant\Tools\ToolRegistry $registry ): void {
+		$registry->unregister( 'get_site_health' );
 	}
 
 	private function request( string $method, string $path = '', array $params = array() ): \WP_REST_Response {
@@ -55,6 +69,7 @@ final class DashboardTest extends IntegrationTestCase {
 	}
 
 	private function mock_provider( int $status = 200 ): void {
+		$this->skip_site_health();
 		update_option(
 			Settings::OPTION_NAME,
 			array(
@@ -126,6 +141,7 @@ final class DashboardTest extends IntegrationTestCase {
 	}
 
 	public function test_losing_a_role_does_not_leave_a_stored_copy(): void {
+		$this->skip_site_health();
 		$user = get_userdata( $this->act_as( 'administrator' ) );
 		update_option( Settings::OPTION_NAME, array( 'roles' => array( 'editor' ) ) );
 		$this->assertGreaterThan( 1, count( $this->request( 'GET' )->get_data()['cards'] ) );
@@ -145,6 +161,7 @@ final class DashboardTest extends IntegrationTestCase {
 	}
 
 	public function test_items_can_be_hidden_and_shown_again(): void {
+		$this->skip_site_health();
 		$this->act_as( 'administrator' );
 		$this->add_test_item();
 
@@ -196,5 +213,64 @@ final class DashboardTest extends IntegrationTestCase {
 
 		$this->assertSame( 409, $this->request( 'POST', '/brief' )->get_status() );
 		$this->assertSame( array(), $this->sent );
+	}
+
+	private function screen(): string {
+		ob_start();
+		( new DashboardPage( new Settings() ) )->render();
+
+		return (string) ob_get_clean();
+	}
+
+	public function test_screen_offers_questions_only_with_a_provider(): void {
+		$this->act_as( 'administrator' );
+		delete_option( Settings::OPTION_NAME );
+		$html = $this->screen();
+		$this->assertStringContainsString( 'data-aiaa-cards', $html );
+		$this->assertStringContainsString( 'page=ai-admin-assistant-chat', $html );
+		$this->assertStringNotContainsString( 'data-aiaa-ask', $html );
+
+		$this->mock_provider();
+		$html = $this->screen();
+		$this->assertStringContainsString( 'data-aiaa-ask', $html );
+		$this->assertStringContainsString( 'data-aiaa-brief', $html );
+
+		( new Settings() )->update( array( 'daily_brief' => false ) );
+		$this->assertStringNotContainsString( 'data-aiaa-brief', $this->screen() );
+	}
+
+	public function test_login_goes_to_the_dashboard_only_when_turned_on(): void {
+		$page   = new DashboardPage( new Settings() );
+		$admin  = get_userdata( $this->make_user( 'administrator' ) );
+		$editor = get_userdata( $this->make_user( 'editor' ) );
+		$ours   = admin_url( 'admin.php?page=ai-admin-assistant' );
+
+		delete_option( Settings::OPTION_NAME );
+		$this->assertSame( admin_url(), $page->login_redirect( admin_url(), '', $admin ) );
+
+		update_option( Settings::OPTION_NAME, array( 'admin_home' => true ) );
+		$this->assertSame( $ours, $page->login_redirect( admin_url(), '', $admin ) );
+		$this->assertSame( $ours, $page->login_redirect( admin_url(), admin_url(), $admin ) );
+		$this->assertSame( admin_url( 'edit.php' ), $page->login_redirect( admin_url( 'edit.php' ), admin_url( 'edit.php' ), $admin ) );
+		$this->assertSame( admin_url(), $page->login_redirect( admin_url(), '', $editor ) );
+		$this->assertSame( admin_url(), $page->login_redirect( admin_url(), '', new \WP_Error() ) );
+	}
+
+	public function test_dashboard_settings_are_kept_when_not_sent(): void {
+		$this->act_as( 'administrator' );
+		$page = new SettingsPage( new Settings() );
+		update_option( Settings::OPTION_NAME, array( 'admin_home' => true ) );
+
+		$this->assertTrue( $page->sanitize( array() )['admin_home'] );
+		$this->assertTrue( $page->sanitize( array() )['daily_brief'] );
+
+		$saved = $page->sanitize(
+			array(
+				'admin_home'  => '0',
+				'daily_brief' => '0',
+			)
+		);
+		$this->assertFalse( $saved['admin_home'] );
+		$this->assertFalse( $saved['daily_brief'] );
 	}
 }

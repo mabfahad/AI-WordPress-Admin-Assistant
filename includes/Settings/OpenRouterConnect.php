@@ -294,7 +294,7 @@ class OpenRouterConnect {
 		$result  = $this->complete( $code, $state );
 		$to_chat = 'connected' === $result && is_array( $pending ) && self::RETURN_TO_CHAT === ( $pending['return_to'] ?? '' );
 
-		$this->redirect_with_result( $result, $to_chat ? \AIAdminAssistant\Plugin::MENU_SLUG : \AIAdminAssistant\Plugin::SETTINGS_SLUG );
+		$this->redirect_with_result( $result, $to_chat ? \AIAdminAssistant\Plugin::CHAT_SLUG : \AIAdminAssistant\Plugin::SETTINGS_SLUG );
 	}
 
 	/**

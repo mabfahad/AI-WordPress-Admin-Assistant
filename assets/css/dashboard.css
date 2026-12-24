@@ -1,0 +1,189 @@
+/* AI dashboard, and the widget on the WordPress Dashboard. */
+
+.aiaa-dashboard {
+	max-width: 1280px;
+}
+
+.aiaa-dashboard__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-bottom: 16px;
+}
+
+.aiaa-dashboard__header h1 {
+	flex: 1;
+	padding: 0;
+}
+
+.aiaa-dashboard__updated,
+.aiaa-dashboard__detail,
+.aiaa-dashboard__label {
+	color: #646970;
+}
+
+.aiaa-dashboard__box {
+	margin-bottom: 16px;
+	padding: 16px 20px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+}
+
+.aiaa-dashboard__box h2 {
+	margin: 0 0 8px;
+	font-size: 14px;
+}
+
+.aiaa-dashboard__brief-header {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.aiaa-dashboard__brief {
+	max-width: 75ch;
+	margin: 0 0 16px;
+	font-size: 15px;
+	line-height: 1.6;
+	white-space: pre-line;
+}
+
+.aiaa-dashboard__ask {
+	display: flex;
+	gap: 8px;
+}
+
+.aiaa-dashboard__ask input {
+	flex: 1;
+	min-width: 0;
+	min-height: 40px;
+	padding: 0 12px;
+}
+
+.aiaa-dashboard__ask .button {
+	min-height: 40px;
+	padding: 0 20px;
+}
+
+.aiaa-dashboard__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 16px;
+	margin: 0 0 16px;
+}
+
+.aiaa-dashboard__card {
+	margin: 0;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+}
+
+.aiaa-dashboard__card > * {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 14px 16px;
+	color: #1d2327;
+	text-decoration: none;
+}
+
+.aiaa-dashboard__card > a:hover {
+	background: #f6f7f7;
+}
+
+.aiaa-dashboard__value {
+	font-size: 24px;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+
+.aiaa-dashboard__card--critical .aiaa-dashboard__value {
+	color: #b32d2e;
+}
+
+.aiaa-dashboard__items {
+	margin: 0;
+}
+
+.aiaa-dashboard__item {
+	display: grid;
+	grid-template-columns: 72px minmax(0, 1fr) auto;
+	gap: 4px 12px;
+	align-items: start;
+	margin: 0;
+	padding: 12px 0;
+	border-top: 1px solid #dcdcde;
+}
+
+.aiaa-dashboard__level {
+	justify-self: start;
+	padding: 2px 8px;
+	border-radius: 2px;
+	background: #f0f0f1;
+	color: #3c434a;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.aiaa-dashboard__level--critical {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.aiaa-dashboard__level--warning {
+	background: #fcf9e8;
+	color: #6e4e00;
+}
+
+.aiaa-dashboard__text strong,
+.aiaa-dashboard__text .aiaa-dashboard__detail {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+.aiaa-dashboard__text .aiaa-dashboard__detail {
+	margin-top: 2px;
+}
+
+.aiaa-dashboard__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.aiaa-dashboard [hidden] {
+	display: none;
+}
+
+/* The widget is narrow whatever the screen width is. */
+.aiaa-dashboard--widget .aiaa-dashboard__item {
+	grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.aiaa-dashboard--widget .aiaa-dashboard__actions {
+	grid-column: 2;
+}
+
+.aiaa-dashboard--widget .aiaa-dashboard__item:first-child {
+	border-top: 0;
+	padding-top: 0;
+}
+
+@media screen and (max-width: 782px) {
+
+	.aiaa-dashboard__item {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.aiaa-dashboard--widget .aiaa-dashboard__item {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.aiaa-dashboard--widget .aiaa-dashboard__actions {
+		grid-column: 1;
+	}
+}

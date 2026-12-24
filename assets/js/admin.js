@@ -587,6 +587,22 @@
 			}
 		} );
 
+		// A question from the dashboard starts a conversation of its own.
+		document.addEventListener( 'ai-admin-assistant:ask', ( event ) => {
+			const question = String( event.detail?.message || '' );
+
+			if ( busy ) {
+				input.value = question; // Ready to send after the current answer.
+				return;
+			}
+
+			if ( config.saveConversations ) {
+				startNew();
+			}
+
+			send( question );
+		} );
+
 		if ( stop ) {
 			// Stops waiting for the reply; the request may still finish on the server.
 			stop.addEventListener( 'click', () => controller?.abort() );
