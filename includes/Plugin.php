@@ -13,6 +13,7 @@ use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\Data\ActivityLog;
 use AIAdminAssistant\Data\ConversationStore;
 use AIAdminAssistant\Data\Schema;
+use AIAdminAssistant\Errors\LogReader;
 use AIAdminAssistant\REST\AssistantController;
 use AIAdminAssistant\REST\ConnectionController;
 use AIAdminAssistant\REST\ConversationController;
@@ -105,6 +106,7 @@ class Plugin {
 		( new Privacy() )->register();
 		( new Schema() )->register();
 		( new ActivityLog() )->register();
+		( new LogReader() )->register();
 		( new ConversationStore() )->register();
 		$report = new WeeklyReport( $this->settings, fn() => $this->make_orchestrator() );
 		$report->register();

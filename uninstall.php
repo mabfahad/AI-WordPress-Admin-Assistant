@@ -19,11 +19,14 @@ function ai_admin_assistant_uninstall_site(): void {
 
 	delete_option( 'ai_admin_assistant_settings' );
 	delete_option( 'ai_admin_assistant_db_version' );
+	delete_option( 'ai_admin_assistant_log_state' );
+	delete_option( 'ai_admin_assistant_log.lock' );
 	wp_clear_scheduled_hook( 'ai_admin_assistant_cleanup' );
+	wp_clear_scheduled_hook( 'ai_admin_assistant_read_logs' );
 	wp_clear_scheduled_hook( 'ai_admin_assistant_weekly_report' );
 
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Removing the plugin's own tables.
-	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i, %i', $wpdb->prefix . 'ai_admin_assistant_activity', $wpdb->prefix . 'ai_admin_assistant_conversations' ) );
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i, %i, %i', $wpdb->prefix . 'ai_admin_assistant_activity', $wpdb->prefix . 'ai_admin_assistant_conversations', $wpdb->prefix . 'ai_admin_assistant_errors' ) );
 
 	// Transients have no "delete by prefix" API. With an object cache they
 	// expire on their own within an hour.

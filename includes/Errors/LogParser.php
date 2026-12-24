@@ -185,6 +185,9 @@ final class LogParser {
 			$head = trim( $match[1] );
 			$file = $match[2];
 			$line = (int) $match[3];
+		} elseif ( preg_match_all( '/(?:^|\s)((?:\/|[A-Za-z]:[\\\\\/])\S+\.php)\b/', $head, $matches ) ) {
+			// No file of its own, but a path in the text still tells whose error it is.
+			$frames = $matches[1];
 		}
 
 		return array(

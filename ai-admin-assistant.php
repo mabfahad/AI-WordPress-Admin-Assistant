@@ -61,6 +61,7 @@ register_deactivation_hook(
 	static function (): void {
 		wp_clear_scheduled_hook( \AIAdminAssistant\Data\Schema::CLEANUP_HOOK );
 		wp_clear_scheduled_hook( \AIAdminAssistant\WeeklyReport::HOOK );
+		wp_clear_scheduled_hook( \AIAdminAssistant\Errors\LogReader::HOOK );
 	}
 );
 

@@ -27,7 +27,7 @@ final class ActivityLogTest extends IntegrationTestCase {
 	public function test_tables_exist(): void {
 		global $wpdb;
 
-		foreach ( array( Schema::activity_table(), Schema::conversations_table() ) as $table ) {
+		foreach ( array( Schema::activity_table(), Schema::conversations_table(), Schema::errors_table() ) as $table ) {
 			$this->assertSame( $table, $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) );
 		}
 		$this->assertSame( Schema::VERSION, get_option( Schema::VERSION_OPTION ) );

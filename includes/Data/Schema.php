@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Schema {
 
-	public const VERSION        = '1';
+	public const VERSION        = '2';
 	public const VERSION_OPTION = 'ai_admin_assistant_db_version';
 	public const CLEANUP_HOOK   = 'ai_admin_assistant_cleanup';
 
@@ -55,6 +55,17 @@ class Schema {
 	}
 
 	/**
+	 * Errors table name.
+	 *
+	 * @return string
+	 */
+	public static function errors_table(): string {
+		global $wpdb;
+
+		return $wpdb->prefix . 'ai_admin_assistant_errors';
+	}
+
+	/**
 	 * Install or upgrade when the stored version is behind.
 	 *
 	 * @return void
@@ -82,6 +93,7 @@ class Schema {
 		$charset    = $wpdb->get_charset_collate();
 		$activity   = self::activity_table();
 		$convs      = self::conversations_table();
+		$errors     = self::errors_table();
 		$statements = array(
 			"CREATE TABLE {$activity} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -105,6 +117,24 @@ class Schema {
 				KEY user_updated (user_id,updated_at),
 				KEY updated_at (updated_at)
 			) {$charset};",
+			"CREATE TABLE {$errors} (
+				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+				fingerprint char(32) NOT NULL DEFAULT '',
+				origin varchar(20) NOT NULL DEFAULT '',
+				severity tinyint(3) unsigned NOT NULL DEFAULT 4,
+				type varchar(40) NOT NULL DEFAULT '',
+				message text NOT NULL,
+				file varchar(255) NOT NULL DEFAULT '',
+				line int(10) unsigned NOT NULL DEFAULT 0,
+				source_type varchar(20) NOT NULL DEFAULT '',
+				source varchar(100) NOT NULL DEFAULT '',
+				occurrences bigint(20) unsigned NOT NULL DEFAULT 0,
+				first_seen datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+				last_seen datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
+				PRIMARY KEY  (id),
+				UNIQUE KEY fingerprint_origin (fingerprint,origin),
+				KEY last_seen (last_seen)
+			) {$charset};",
 		);
 
 		dbDelta( $statements );
@@ -112,7 +142,7 @@ class Schema {
 	}
 
 	/**
-	 * Days to keep activity and conversations.
+	 * Days to keep activity, conversations and recorded errors.
 	 *
 	 * @return int 0 keeps them forever.
 	 */
@@ -121,7 +151,7 @@ class Schema {
 		$days     = is_array( $settings ) && isset( $settings['retention_days'] ) ? (int) $settings['retention_days'] : 90;
 
 		/**
-		 * Filters how many days activity and conversations are kept.
+		 * Filters how many days activity, conversations and recorded errors are kept.
 		 *
 		 * @param int $days Days. 0 keeps them forever.
 		 */
@@ -147,6 +177,7 @@ class Schema {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom tables, bulk delete.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE created_at < %s', self::activity_table(), $cutoff ) );
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE updated_at < %s', self::conversations_table(), $cutoff ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', self::errors_table(), $cutoff ) );
 		// phpcs:enable
 	}
 }
