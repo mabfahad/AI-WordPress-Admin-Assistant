@@ -103,6 +103,11 @@ final class LogParser {
 			return null;
 		}
 
+		// PHP logs a failed include twice; "Failed to open stream" is the clearer one.
+		if ( preg_match( '/^PHP Warning:\s+include(?:_once)?\(\): Failed opening /', $body ) ) {
+			return null;
+		}
+
 		if ( preg_match( '/^PHP ([A-Z][A-Za-z ]+?):\s+/', $body, $kind ) ) {
 			$type     = $kind[1];
 			$severity = self::PHP_SEVERITY[ strtolower( $type ) ] ?? self::NOTICE;

@@ -38,6 +38,7 @@
 .aiaa-dashboard__brief-header {
 	display: flex;
 	justify-content: space-between;
+	align-items: baseline;
 	gap: 12px;
 }
 

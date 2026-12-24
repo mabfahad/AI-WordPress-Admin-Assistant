@@ -322,9 +322,16 @@ class Dashboard {
 		$level = $counts['critical'] > 0 ? 'critical' : ( $counts['total'] > 0 ? 'warning' : 'ok' );
 		$this->add_card( 'errors', __( 'Errors, 24 hours', 'ai-admin-assistant' ), number_format_i18n( $counts['total'] ), $detail, $level );
 
-		$added = 0;
+		$added    = 0;
+		$problems = $week['problems'];
 
-		foreach ( $week['problems'] as $problem ) {
+		// Critical errors first, then whatever happened last.
+		usort(
+			$problems,
+			static fn( array $a, array $b ): int => array( 'critical' === $b['severity'], $b['last_seen'] ) <=> array( 'critical' === $a['severity'], $a['last_seen'] )
+		);
+
+		foreach ( $problems as $problem ) {
 			$is_warning = 'warning' === $problem['severity'];
 
 			if ( $added >= self::MAX_ERRORS || ( $is_warning && strtotime( $problem['last_seen'] ) < time() - DAY_IN_SECONDS ) ) {
@@ -341,7 +348,7 @@ class Dashboard {
 				'error-' . $problem['id'],
 				'critical' === $problem['severity'] ? 'critical' : 'warning',
 				$problem['type'] . ': ' . wp_html_excerpt( $problem['message'], 160, '…' ),
-				implode( ' · ', array_filter( array( $problem['source'], $count ) ) ),
+				implode( ' · ', array_filter( array( 'log' === $problem['source_type'] ? __( 'WooCommerce log', 'ai-admin-assistant' ) : $problem['source'], $count ) ) ),
 				$this->error_prompt( $problem ),
 				'',
 				$problem['last_seen']

@@ -134,8 +134,8 @@ class DashboardPage {
 	 */
 	private function render_list(): void {
 		?>
-		<p class="aiaa-dashboard__message" data-aiaa-message><?php esc_html_e( 'Checking your site…', 'ai-admin-assistant' ); ?></p>
 		<ul class="aiaa-dashboard__items" data-aiaa-items></ul>
+		<p class="aiaa-dashboard__message" data-aiaa-message><?php esc_html_e( 'Checking your site…', 'ai-admin-assistant' ); ?></p>
 		<button type="button" class="button-link" data-aiaa-show-hidden hidden></button>
 		<?php
 	}

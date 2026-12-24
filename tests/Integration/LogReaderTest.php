@@ -139,6 +139,22 @@ final class LogReaderTest extends IntegrationTestCase {
 		$this->assertSame( 1000, $this->problems()[0]['occurrences'] );
 	}
 
+	public function test_a_second_reader_waits_and_reports_the_last_result(): void {
+		file_put_contents( $this->log, $this->php_line( 'locked', ABSPATH . 'wp-admin/a.php' ) );
+		$this->assertTrue( $this->reader()->read( 5 ) );
+
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		$this->assertTrue( \WP_Upgrader::create_lock( 'ai_admin_assistant_log', 60 ) );
+		file_put_contents( $this->log, $this->php_line( 'locked', ABSPATH . 'wp-admin/a.php' ), FILE_APPEND );
+		clearstatcache();
+		$this->assertTrue( $this->reader()->read( 5 ) );
+		$this->assertSame( 1, $this->problems()[0]['occurrences'] );
+
+		\WP_Upgrader::release_lock( 'ai_admin_assistant_log' );
+		$this->reader()->read( 5 );
+		$this->assertSame( 2, $this->problems()[0]['occurrences'] );
+	}
+
 	public function test_a_line_still_being_written_is_read_later(): void {
 		$line = $this->php_line( 'partial', ABSPATH . 'wp-admin/a.php' );
 		file_put_contents( $this->log, substr( $line, 0, -20 ) );

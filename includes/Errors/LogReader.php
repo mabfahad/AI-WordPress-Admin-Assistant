@@ -85,8 +85,8 @@ class LogReader {
 	 *
 	 * @param float $seconds Time budget.
 	 *
-	 * @return bool Whether everything has been read. False when more is left,
-	 *              or another request is reading now.
+	 * @return bool Whether everything has been read. While another request is
+	 *              reading, whether the last run had finished.
 	 */
 	public function read( float $seconds ): bool {
 		( new Schema() )->maybe_install();
@@ -97,7 +97,9 @@ class LogReader {
 
 		// Two readers at once would count the same entries twice.
 		if ( ! \WP_Upgrader::create_lock( self::LOCK, 2 * MINUTE_IN_SECONDS ) ) {
-			return false;
+			$state = get_option( self::STATE_OPTION, array() );
+
+			return is_array( $state ) && ! empty( $state['complete'] );
 		}
 
 		try {
@@ -143,6 +145,8 @@ class LogReader {
 				'offset' => $offset,
 			);
 		}//end foreach
+
+		$state['complete'] = $complete;
 
 		// Files that no longer exist drop out of the state.
 		if ( $state !== $saved ) {

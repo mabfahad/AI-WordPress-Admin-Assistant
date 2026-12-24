@@ -62,6 +62,7 @@ final class LogParserTest extends TestCase {
 		$this->assertNull( LogParser::parse( '2026-12-18T05:19:10+00:00 INFO Webhook received', LogParser::WOOCOMMERCE ) );
 		$this->assertNull( LogParser::parse( '[24-Dec-2026 01:01:36 UTC] PHP Stack trace:', LogParser::PHP ) );
 		$this->assertNull( LogParser::parse( '[24-Dec-2026 01:01:36 UTC] PHP   1. {main}() /srv/a.php:0', LogParser::PHP ) );
+		$this->assertNull( LogParser::parse( "[24-Dec-2026 01:01:36 UTC] PHP Warning:  include_once(): Failed opening '/srv/x.php' for inclusion (include_path='.') in /srv/a.php on line 2", LogParser::PHP ) );
 		$this->assertFalse( LogParser::starts_entry( '#0 /srv/a.php(1): x()', LogParser::PHP ) );
 		$this->assertFalse( LogParser::starts_entry( '[not a date] text', LogParser::PHP ) );
 	}
