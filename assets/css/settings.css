@@ -213,3 +213,15 @@
 .aiaa-test__result.is-error {
 	color: #b32d2e;
 }
+
+.aiaa-choices {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.aiaa-choice.is-current {
+	font-weight: 600;
+	color: #00703c;
+}

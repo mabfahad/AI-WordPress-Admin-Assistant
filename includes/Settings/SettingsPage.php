@@ -499,8 +499,9 @@ class SettingsPage {
 
 		if ( ! $connected ) {
 			?>
+			<?php $this->openrouter->render_choices(); ?>
 			<p>
-				<a class="button button-primary button-hero aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
+				<a class="button button-primary aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
 					<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
 					<?php esc_html_e( 'Connect with OpenRouter', 'ai-admin-assistant' ); ?>
 				</a>
@@ -513,6 +514,7 @@ class SettingsPage {
 		}
 
 		$info = $this->openrouter->key_info();
+		$this->openrouter->render_choices();
 		?>
 		<div class="aiaa-connected">
 			<?php if ( is_array( $info ) ) : ?>

@@ -138,6 +138,56 @@ final class OpenRouterConnectTest extends IntegrationTestCase {
 		);
 	}
 
+	public function test_choosing_a_model_connects_and_selects_it(): void {
+		parse_str( (string) wp_parse_url( $this->connect->begin( '', 'claude' ), PHP_URL_QUERY ), $query );
+		$this->mock_exchange( 200, array( 'key' => 'sk-or-v1-test' ) );
+
+		$this->assertSame( 'connected', $this->connect->complete( 'auth-code', $query['state'] ) );
+		$this->assertSame( OpenRouterConnect::MODELS['claude']['model'], ( new Settings() )->get_model( 'openrouter' ) );
+	}
+
+	public function test_connecting_without_a_choice_keeps_the_saved_model(): void {
+		( new Settings() )->update( array( 'openrouter_model' => 'mistralai/some-model' ) );
+		$query = $this->begin();
+		$this->mock_exchange( 200, array( 'key' => 'sk-or-v1-test' ) );
+		$this->connect->complete( 'auth-code', $query['state'] );
+
+		$this->assertSame( 'mistralai/some-model', ( new Settings() )->get_model( 'openrouter' ) );
+	}
+
+	public function test_switching_needs_a_connection_and_a_known_choice(): void {
+		$this->assertFalse( $this->connect->switch_model( 'gemini' ), 'Not connected yet.' );
+		$this->assertSame( 'openai', ( new Settings() )->get_provider() );
+
+		( new Settings() )->update( array( 'openrouter_api_key' => 'sk-or-v1-test' ) );
+		$this->assertFalse( $this->connect->switch_model( 'evil' ) );
+		$this->assertTrue( $this->connect->switch_model( 'gemini' ) );
+
+		$settings = new Settings();
+		$this->assertSame( 'openrouter', $settings->get_provider() );
+		$this->assertSame( OpenRouterConnect::MODELS['gemini']['model'], $settings->get_model( 'openrouter' ) );
+		$this->assertSame( 'sk-or-v1-test', $settings->get_api_key( 'openrouter' ) );
+	}
+
+	public function test_buttons_say_openrouter_and_mark_the_model_in_use(): void {
+		ob_start();
+		$this->connect->render_choices( OpenRouterConnect::RETURN_TO_CHAT );
+		$html = (string) ob_get_clean();
+
+		$this->assertSame( 3, substr_count( $html, 'via OpenRouter' ) );
+		$this->assertStringContainsString( 'model=claude', $html );
+		$this->assertStringContainsString( 'return_to=chat', $html );
+
+		( new Settings() )->update( array( 'openrouter_api_key' => 'sk-or-v1-test' ) );
+		$this->connect->switch_model( 'claude' );
+		ob_start();
+		$this->connect->render_choices();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'Claude is in use', $html );
+		$this->assertSame( 2, substr_count( $html, 'via OpenRouter' ) );
+	}
+
 	public function test_state_mismatch_is_rejected_without_exchange(): void {
 		$this->begin();
 		$this->mock_exchange( 200, array( 'key' => 'sk-or-v1-test' ) );

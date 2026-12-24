@@ -40,6 +40,25 @@ class OpenRouterConnect {
 
 	public const KEY_INFO_TRANSIENT = 'ai_admin_assistant_openrouter_key_info';
 
+	/**
+	 * Models behind the "Use Claude / ChatGPT / Gemini" buttons. Each one
+	 * supports tools, which the assistant needs to look up site data.
+	 */
+	public const MODELS = array(
+		'claude'  => array(
+			'label' => 'Claude',
+			'model' => 'anthropic/claude-sonnet-5.6',
+		),
+		'chatgpt' => array(
+			'label' => 'ChatGPT',
+			'model' => 'openai/gpt-6.2-sol',
+		),
+		'gemini'  => array(
+			'label' => 'Gemini',
+			'model' => 'google/gemini-4-hydrogen',
+		),
+	);
+
 	private const AUTH_URL          = 'https://openrouter.ai/auth';
 	private const KEYS_URL          = 'https://openrouter.ai/api/v1/auth/keys';
 	private const KEY_INFO_URL      = 'https://openrouter.ai/api/v1/key';
@@ -70,14 +89,19 @@ class OpenRouterConnect {
 	 * URL of the Connect button.
 	 *
 	 * @param string $return_to Where to land after connecting: 'chat', or empty for the settings page.
+	 * @param string $choice    Key of MODELS to use after connecting, or empty to keep the saved model.
 	 *
 	 * @return string
 	 */
-	public function connect_url( string $return_to = '' ): string {
+	public function connect_url( string $return_to = '', string $choice = '' ): string {
 		$url = admin_url( 'admin-post.php?action=' . self::CONNECT_ACTION );
 
 		if ( self::RETURN_TO_CHAT === $return_to ) {
 			$url = add_query_arg( 'return_to', self::RETURN_TO_CHAT, $url );
+		}
+
+		if ( isset( self::MODELS[ $choice ] ) ) {
+			$url = add_query_arg( 'model', $choice, $url );
 		}
 
 		return wp_nonce_url( $url, self::CONNECT_ACTION );
@@ -107,10 +131,11 @@ class OpenRouterConnect {
 	 * Start the flow for the current user and return the OpenRouter URL.
 	 *
 	 * @param string $return_to Where to land after connecting ('chat' or empty).
+	 * @param string $choice    Key of MODELS to use after connecting, or empty.
 	 *
 	 * @return string Authorization URL.
 	 */
-	public function begin( string $return_to = '' ): string {
+	public function begin( string $return_to = '', string $choice = '' ): string {
 		$verifier = self::base64url( random_bytes( 32 ) );
 		$state    = wp_generate_password( 32, false );
 
@@ -120,6 +145,7 @@ class OpenRouterConnect {
 				'verifier'  => $verifier,
 				'state'     => $state,
 				'return_to' => self::RETURN_TO_CHAT === $return_to ? self::RETURN_TO_CHAT : '',
+				'choice'    => isset( self::MODELS[ $choice ] ) ? $choice : '',
 			),
 			self::PKCE_LIFETIME
 		);
@@ -200,15 +226,79 @@ class OpenRouterConnect {
 			return 'exchange';
 		}
 
-		$this->settings->update(
-			array(
-				'openrouter_api_key' => sanitize_text_field( $key ),
-				'provider'           => 'openrouter',
-			)
+		$values = array(
+			'openrouter_api_key' => sanitize_text_field( $key ),
+			'provider'           => 'openrouter',
 		);
+		$choice = (string) ( $pending['choice'] ?? '' );
+
+		if ( isset( self::MODELS[ $choice ] ) ) {
+			$values['openrouter_model'] = self::MODELS[ $choice ]['model'];
+		}
+
+		$this->settings->update( $values );
 		delete_transient( self::KEY_INFO_TRANSIENT );
 
 		return 'connected';
+	}
+
+	/**
+	 * Use one of the MODELS with the key that is already there.
+	 *
+	 * @param string $choice Key of MODELS.
+	 *
+	 * @return bool False when the choice is unknown or OpenRouter is not connected.
+	 */
+	public function switch_model( string $choice ): bool {
+		if ( ! isset( self::MODELS[ $choice ] ) || ! $this->settings->is_provider_ready( 'openrouter' ) ) {
+			return false;
+		}
+
+		$this->settings->update(
+			array(
+				'provider'         => 'openrouter',
+				'openrouter_model' => self::MODELS[ $choice ]['model'],
+			)
+		);
+
+		return true;
+	}
+
+	/**
+	 * Print the "Use Claude / ChatGPT / Gemini" buttons.
+	 *
+	 * @param string $return_to Where to land afterwards: 'chat', or empty for the settings page.
+	 *
+	 * @return void
+	 */
+	public function render_choices( string $return_to = '' ): void {
+		$in_use = $this->settings->is_provider_ready( 'openrouter' ) && 'openrouter' === $this->settings->get_provider()
+			? $this->settings->get_model( 'openrouter' )
+			: '';
+		?>
+		<div class="aiaa-choices">
+			<?php foreach ( self::MODELS as $choice => $details ) : ?>
+				<?php if ( $details['model'] === $in_use ) : ?>
+					<span class="aiaa-choice is-current">
+						<?php
+						/* translators: %s: AI model family, e.g. Claude. */
+						echo esc_html( sprintf( __( '%s is in use', 'ai-admin-assistant' ), $details['label'] ) );
+						?>
+					</span>
+				<?php else : ?>
+					<a class="button aiaa-choice" href="<?php echo esc_url( $this->connect_url( $return_to, $choice ) ); ?>">
+						<?php
+						/* translators: %s: AI model family, e.g. Claude. */
+						echo esc_html( sprintf( __( 'Use %s via OpenRouter', 'ai-admin-assistant' ), $details['label'] ) );
+						?>
+					</a>
+				<?php endif; ?>
+			<?php endforeach; ?>
+		</div>
+		<p class="description">
+			<?php esc_html_e( 'Paid from your OpenRouter credits. A Claude, ChatGPT or Gemini subscription is not used.', 'ai-admin-assistant' ); ?>
+		</p>
+		<?php
 	}
 
 	/**
@@ -270,9 +360,15 @@ class OpenRouterConnect {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified in authorize(); only a fixed value is accepted.
 		$return_to = isset( $_GET['return_to'] ) ? sanitize_key( wp_unslash( $_GET['return_to'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified in authorize(); matched against MODELS.
+		$choice = isset( $_GET['model'] ) ? sanitize_key( wp_unslash( $_GET['model'] ) ) : '';
+
+		if ( $this->switch_model( $choice ) ) {
+			$this->redirect_with_result( 'switched', self::RETURN_TO_CHAT === $return_to ? \AIAdminAssistant\Plugin::CHAT_SLUG : \AIAdminAssistant\Plugin::SETTINGS_SLUG );
+		}
 
 		add_filter( 'allowed_redirect_hosts', array( $this, 'allow_openrouter_host' ) );
-		wp_safe_redirect( $this->begin( $return_to ) );
+		wp_safe_redirect( $this->begin( $return_to, $choice ) );
 		exit;
 	}
 
@@ -329,6 +425,7 @@ class OpenRouterConnect {
 	public static function result_messages(): array {
 		return array(
 			'connected'    => array( 'success', __( 'Connected to OpenRouter. OpenRouter is now the active provider.', 'ai-admin-assistant' ) ),
+			'switched'     => array( 'success', __( 'Model changed. OpenRouter is the active provider.', 'ai-admin-assistant' ) ),
 			'disconnected' => array( 'success', __( 'Disconnected from OpenRouter. To revoke the key itself, delete it in your OpenRouter account.', 'ai-admin-assistant' ) ),
 			'denied'       => array( 'warning', __( 'OpenRouter did not return an authorization code. The connection was cancelled.', 'ai-admin-assistant' ) ),
 			'expired'      => array( 'error', __( 'The connection request expired. Please click Connect with OpenRouter again.', 'ai-admin-assistant' ) ),

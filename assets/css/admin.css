@@ -410,3 +410,9 @@
 		display: none;
 	}
 }
+
+.ai-admin-assistant .aiaa-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}

@@ -71,7 +71,8 @@ class AdminPage {
 					<?php if ( ! current_user_can( 'manage_options' ) ) : ?>
 						<p><?php esc_html_e( 'The AI assistant has not been set up yet. Ask an administrator to connect an AI provider.', 'ai-admin-assistant' ); ?></p>
 					<?php elseif ( 'openrouter' === $provider && null !== $this->openrouter ) : ?>
-						<p><?php esc_html_e( 'Connect an AI provider to start chatting. OpenRouter takes one click: sign in, click Authorize, and you are back here ready to go.', 'ai-admin-assistant' ); ?></p>
+						<p><?php esc_html_e( 'Connect an AI provider to start chatting. Pick a model, sign in at OpenRouter, click Authorize, and you are back here ready to go.', 'ai-admin-assistant' ); ?></p>
+						<?php $this->openrouter->render_choices( OpenRouterConnect::RETURN_TO_CHAT ); ?>
 						<p>
 							<a class="button button-primary aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url( OpenRouterConnect::RETURN_TO_CHAT ) ); ?>">
 								<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
