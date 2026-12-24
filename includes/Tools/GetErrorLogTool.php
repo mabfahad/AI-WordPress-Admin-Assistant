@@ -7,20 +7,36 @@
 
 namespace AIAdminAssistant\Tools;
 
+use AIAdminAssistant\Data\ErrorStore;
+use AIAdminAssistant\Errors\LogParser;
+use AIAdminAssistant\Errors\LogReader;
+use AIAdminAssistant\Errors\Redactor;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Returns the newest lines of the PHP error log WordPress writes to.
+ * Returns recorded errors grouped into problems and, on request, the newest
+ * lines of the PHP error log.
  *
- * Only the configured log is read; the model cannot choose a path. The
- * WordPress path, e-mail addresses and IP addresses are redacted.
+ * Only the configured logs are read; the model cannot choose a path. Server
+ * paths, e-mail addresses, IP addresses and keys are redacted.
  */
 class GetErrorLogTool implements ToolInterface {
 
 	/**
-	 * Most bytes read from the end of the log.
+	 * Most bytes read from the end of the log for raw lines.
 	 */
 	private const MAX_BYTES = 262144;
+
+	/**
+	 * Names of the severities, by LogParser constant.
+	 */
+	private const SEVERITIES = array(
+		LogParser::CRITICAL => 'critical',
+		LogParser::ERROR    => 'error',
+		LogParser::WARNING  => 'warning',
+		LogParser::NOTICE   => 'notice',
+	);
 
 	/**
 	 * Tool name.
@@ -37,7 +53,7 @@ class GetErrorLogTool implements ToolInterface {
 	 * @return string
 	 */
 	public function get_description(): string {
-		return 'Read the newest lines of the PHP error log (debug.log), for questions about errors, warnings, crashes or a broken page. Can filter by a keyword such as a plugin folder name. Says whether logging is enabled if there is no log.';
+		return 'Get errors from the PHP error log and the WooCommerce logs, grouped into problems: what went wrong, which plugin, theme or WordPress it came from, file, how often, and when first and last seen. Use it for questions about errors, warnings, crashes or a broken page. Can also return raw PHP log lines, for example for a stack trace.';
 	}
 
 	/**
@@ -49,13 +65,26 @@ class GetErrorLogTool implements ToolInterface {
 		return array(
 			'type'       => 'object',
 			'properties' => array(
-				'lines'  => array(
+				'days'     => array(
 					'type'        => 'integer',
-					'description' => 'How many of the newest matching lines to return, 1-200. Defaults to 50.',
+					'description' => 'Problems seen in the last N days, 1-365. Defaults to 7.',
 				),
-				'search' => array(
+				'severity' => array(
 					'type'        => 'string',
-					'description' => 'Optional case-insensitive text the lines must contain, e.g. "Fatal" or a plugin folder name.',
+					'description' => 'Least serious severity to include. Defaults to "warning".',
+					'enum'        => array_values( self::SEVERITIES ),
+				),
+				'search'   => array(
+					'type'        => 'string',
+					'description' => 'Optional case-insensitive text to look for, e.g. "Fatal" or a plugin folder name.',
+				),
+				'limit'    => array(
+					'type'        => 'integer',
+					'description' => 'Most problems to return, 1-50. Defaults to 20.',
+				),
+				'lines'    => array(
+					'type'        => 'integer',
+					'description' => 'Also return this many of the newest matching raw lines of the PHP error log, 0-200. Defaults to 0.',
 				),
 			),
 		);
@@ -78,93 +107,90 @@ class GetErrorLogTool implements ToolInterface {
 	 * @return array
 	 */
 	public function execute( array $arguments = array() ): array {
-		$limit  = Arguments::int( $arguments, 'lines', 50, 1, 200 );
-		$search = Arguments::text( $arguments, 'search', 100 );
-		$path   = $this->log_path();
-		$status = array(
-			'wp_debug'     => defined( 'WP_DEBUG' ) && WP_DEBUG,
-			'wp_debug_log' => defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG,
-		);
+		$days     = Arguments::int( $arguments, 'days', 7, 1, 365 );
+		$severity = Arguments::choice( $arguments, 'severity', self::SEVERITIES, 'warning' );
+		$search   = Arguments::text( $arguments, 'search', 100 );
+		$limit    = Arguments::int( $arguments, 'limit', 20, 1, 50 );
+		$lines    = Arguments::int( $arguments, 'lines', 0, 0, 200 );
+		$since    = time() - $days * DAY_IN_SECONDS;
+		$level    = (int) array_search( $severity, self::SEVERITIES, true );
+		$store    = new ErrorStore();
+		$reader   = new LogReader( $store );
+		$complete = $reader->read( 3 );
+		$problems = array();
 
-		if ( '' === $path || ! is_readable( $path ) ) {
-			return $status + array(
-				'found' => false,
-				'note'  => 'No readable error log. To record errors, set WP_DEBUG and WP_DEBUG_LOG to true in wp-config.php (and WP_DEBUG_DISPLAY to false on a live site).',
+		foreach ( $store->find( $since, $level, $search, $limit ) as $row ) {
+			$problems[] = array(
+				'id'          => $row['fingerprint'],
+				'severity'    => self::SEVERITIES[ $row['severity'] ] ?? 'notice',
+				'type'        => $row['type'],
+				'message'     => $row['message'],
+				'source_type' => $row['source_type'],
+				'source'      => $reader->resolver()->label( $row['source_type'], $row['source'] ),
+				'file'        => $row['file'],
+				'line'        => $row['line'],
+				'occurrences' => $row['occurrences'],
+				'first_seen'  => gmdate( 'c', (int) strtotime( $row['first_seen'] . ' UTC' ) ),
+				'last_seen'   => gmdate( 'c', (int) strtotime( $row['last_seen'] . ' UTC' ) ),
 			);
 		}
 
-		$lines = $this->tail( $path );
-
-		if ( '' !== $search ) {
-			$lines = array_values( array_filter( $lines, static fn( $line ) => false !== stripos( $line, $search ) ) );
-		}
-
-		$lines = array_map( array( $this, 'redact' ), array_slice( $lines, -$limit ) );
-
-		return $status + array(
-			'found'         => true,
-			'size_kb'       => (int) round( (int) filesize( $path ) / 1024 ),
-			'last_modified' => gmdate( 'c', (int) filemtime( $path ) ),
-			'lines'         => $lines,
+		$path   = LogReader::php_log_path();
+		$found  = '' !== $path && is_file( $path ) && is_readable( $path );
+		$result = array(
+			'period_days'   => $days,
+			'counts'        => $store->count( $since, $level ),
+			'problems'      => $problems,
+			'php_log_found' => $found,
+			'reading'       => ! $complete,
 		);
+
+		if ( ! $complete ) {
+			$result['note'] = 'The logs are still being read, so some errors may be missing. Ask again in a moment.';
+		} elseif ( ! $found ) {
+			$result['note'] = 'No readable PHP error log. To record PHP errors, set WP_DEBUG and WP_DEBUG_LOG to true in wp-config.php (and WP_DEBUG_DISPLAY to false on a live site).';
+		}
+
+		if ( $lines > 0 && $found ) {
+			$result['lines'] = $this->tail( $path, $lines, $search, $reader );
+		}
+
+		return $result;
 	}
 
 	/**
-	 * Path of the log WordPress writes to, or an empty string.
+	 * The newest lines of the log that match, redacted.
 	 *
-	 * @return string
-	 */
-	private function log_path(): string {
-		if ( defined( 'WP_DEBUG_LOG' ) && is_string( WP_DEBUG_LOG ) && '' !== WP_DEBUG_LOG ) {
-			return WP_DEBUG_LOG;
-		}
-
-		if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-			return WP_CONTENT_DIR . '/debug.log';
-		}
-
-		$default = WP_CONTENT_DIR . '/debug.log';
-
-		// A log left over from earlier debugging is still worth reading.
-		return is_readable( $default ) ? $default : (string) ini_get( 'error_log' );
-	}
-
-	/**
-	 * Non-empty lines from the end of the file.
-	 *
-	 * @param string $path File path.
+	 * @param string    $path   File path.
+	 * @param int       $limit  Most lines to return.
+	 * @param string    $search Text the lines must contain, or empty.
+	 * @param LogReader $reader Log reader.
 	 *
 	 * @return string[]
 	 */
-	private function tail( string $path ): array {
-		$size   = (int) filesize( $path );
-		$offset = max( 0, $size - self::MAX_BYTES );
+	private function tail( string $path, int $limit, string $search, LogReader $reader ): array {
+		$offset = max( 0, (int) filesize( $path ) - self::MAX_BYTES );
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file, read from an offset.
-		$data = (string) file_get_contents( $path, false, null, $offset );
-
-		$lines = preg_split( '/\r\n|\r|\n/', $data );
+		$lines    = preg_split( '/\r\n|\r|\n/', (string) file_get_contents( $path, false, null, $offset ) );
+		$resolver = $reader->resolver();
+		$shared   = $reader->is_shared( $path );
 
 		// The first line may be cut in half by the offset.
 		if ( $offset > 0 ) {
 			array_shift( $lines );
 		}
 
-		return array_values( array_filter( array_map( 'trim', $lines ), 'strlen' ) );
-	}
+		$lines = array_filter(
+			array_map( 'trim', $lines ),
+			// Other sites may write to a log outside the WordPress folder.
+			static fn( string $line ): bool => '' !== $line
+				&& ( ! $shared || $resolver->mentions_site( $line ) )
+				&& ( '' === $search || false !== stripos( $line, $search ) )
+		);
 
-	/**
-	 * Hide the server path, e-mail addresses and IP addresses in a line.
-	 *
-	 * @param string $line Log line.
-	 *
-	 * @return string
-	 */
-	private function redact( string $line ): string {
-		$line = str_replace( untrailingslashit( ABSPATH ), '', $line );
-		$line = (string) preg_replace( '/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email]', $line );
-		$line = (string) preg_replace( '/\b(?:\d{1,3}\.){3}\d{1,3}\b/', '[ip]', $line );
-		$line = (string) preg_replace( '/\b(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b/i', '[ip]', $line );
-
-		return function_exists( 'mb_substr' ) ? mb_substr( $line, 0, 500 ) : substr( $line, 0, 500 );
+		return array_map(
+			static fn( string $line ): string => Redactor::clean( $line, $resolver->roots() ),
+			array_slice( array_values( $lines ), -$limit )
+		);
 	}
 }

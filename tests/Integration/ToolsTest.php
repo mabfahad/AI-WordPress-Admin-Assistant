@@ -182,16 +182,13 @@ final class ToolsTest extends IntegrationTestCase {
 
 		$result = $this->registry->execute( 'get_error_log', array( 'lines' => 5 ) );
 
-		$this->assertIsBool( $result['found'] );
-		if ( $result['found'] ) {
+		$this->assertIsBool( $result['php_log_found'] );
+		$this->assertIsArray( $result['problems'] );
+		$this->assertStringNotContainsString( untrailingslashit( ABSPATH ), wp_json_encode( $result, JSON_UNESCAPED_SLASHES ) );
+
+		if ( $result['php_log_found'] ) {
 			$this->assertLessThanOrEqual( 5, count( $result['lines'] ) );
-			$this->assertStringNotContainsString( untrailingslashit( ABSPATH ), implode( "\n", $result['lines'] ) );
 		}
-
-		$redact = new \ReflectionMethod( \AIAdminAssistant\Tools\GetErrorLogTool::class, 'redact' );
-		$line   = $redact->invoke( new \AIAdminAssistant\Tools\GetErrorLogTool(), 'Login failed for jane@example.com from 203.0.113.7 in ' . ABSPATH . 'wp-login.php' );
-
-		$this->assertSame( 'Login failed for [email] from [ip] in /wp-login.php', $line );
 	}
 
 	public function test_cron_flags_overdue_events_without_arguments(): void {
