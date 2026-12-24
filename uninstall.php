@@ -19,6 +19,7 @@ function ai_admin_assistant_uninstall_site(): void {
 
 	delete_option( 'ai_admin_assistant_settings' );
 	delete_option( 'ai_admin_assistant_db_version' );
+	delete_metadata( 'user', 0, 'ai_admin_assistant_hidden_items', '', true );
 	delete_option( 'ai_admin_assistant_log_state' );
 	delete_option( 'ai_admin_assistant_log.lock' );
 	wp_clear_scheduled_hook( 'ai_admin_assistant_cleanup' );

@@ -10,6 +10,8 @@ namespace AIAdminAssistant;
 use AIAdminAssistant\Admin\AdminMenu;
 use AIAdminAssistant\AI\AIOrchestrator;
 use AIAdminAssistant\AI\AIProviderFactory;
+use AIAdminAssistant\Dashboard\Brief;
+use AIAdminAssistant\Dashboard\Dashboard;
 use AIAdminAssistant\Data\ActivityLog;
 use AIAdminAssistant\Data\ConversationStore;
 use AIAdminAssistant\Data\Schema;
@@ -17,6 +19,7 @@ use AIAdminAssistant\Errors\LogReader;
 use AIAdminAssistant\REST\AssistantController;
 use AIAdminAssistant\REST\ConnectionController;
 use AIAdminAssistant\REST\ConversationController;
+use AIAdminAssistant\REST\DashboardController;
 use AIAdminAssistant\Settings\Settings;
 use AIAdminAssistant\Settings\OpenRouterConnect;
 use AIAdminAssistant\Settings\SettingsPage;
@@ -125,6 +128,11 @@ class Plugin {
 		add_action( 'rest_api_init', array( new ConnectionController( $this->settings ), 'register_routes' ) );
 		add_action( 'rest_api_init', array( new ConversationController( new ConversationStore() ), 'register_routes' ) );
 
+		$dashboard = new DashboardController(
+			fn( Dashboard $data ) => new Brief( $this->settings, $data, fn() => $this->make_orchestrator( false ) )
+		);
+		add_action( 'rest_api_init', array( $dashboard, 'register_routes' ) );
+
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'ai-assistant', new CLI( fn() => $this->make_orchestrator(), $report ) );
 		}
@@ -133,13 +141,17 @@ class Plugin {
 	/**
 	 * Build the orchestrator for the configured provider.
 	 *
+	 * @param bool $with_tools Whether the model may look up site data.
+	 *
 	 * @return AIOrchestrator
 	 */
-	public function make_orchestrator(): AIOrchestrator {
+	public function make_orchestrator( bool $with_tools = true ): AIOrchestrator {
 		$factory = new AIProviderFactory( $this->settings );
 		$tools   = new ToolRegistry();
 
-		$tools->register_defaults();
+		if ( $with_tools ) {
+			$tools->register_defaults();
+		}
 
 		return new AIOrchestrator( $factory->make(), $tools, $factory->options() );
 	}

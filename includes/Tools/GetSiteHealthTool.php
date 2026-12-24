@@ -95,6 +95,7 @@ class GetSiteHealthTool implements ToolInterface {
 			}
 
 			$checks[] = array(
+				'id'          => sanitize_key( (string) ( $result['test'] ?? '' ) ),
 				'status'      => (string) $result['status'],
 				'label'       => $this->plain( (string) ( $result['label'] ?? '' ) ),
 				'category'    => $this->plain( (string) ( $result['badge']['label'] ?? '' ) ),

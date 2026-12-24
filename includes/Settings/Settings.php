@@ -66,6 +66,8 @@ class Settings {
 			'retention_days'     => 90,
 			'report_recipients'  => '',
 			'report_user'        => 0,
+			'daily_brief'        => true,
+			'admin_home'         => false,
 		);
 	}
 
@@ -217,6 +219,24 @@ class Settings {
 	 */
 	public function get_report_user(): int {
 		return (int) $this->get( 'report_user', 0 );
+	}
+
+	/**
+	 * Whether the dashboard opens with an AI-written brief.
+	 *
+	 * @return bool
+	 */
+	public function has_daily_brief(): bool {
+		return (bool) $this->get( 'daily_brief', true );
+	}
+
+	/**
+	 * Whether administrators land on the AI dashboard after logging in.
+	 *
+	 * @return bool
+	 */
+	public function is_admin_home(): bool {
+		return (bool) $this->get( 'admin_home', false );
 	}
 
 	/**

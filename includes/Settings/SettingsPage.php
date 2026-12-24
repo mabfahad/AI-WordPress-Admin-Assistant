@@ -116,6 +116,10 @@ class SettingsPage {
 			$output['report_user'] = get_current_user_id();
 		}
 
+		// The form sends 0 for an unticked box, so a missing value means "keep".
+		$output['daily_brief'] = (bool) ( $input['daily_brief'] ?? $current['daily_brief'] );
+		$output['admin_home']  = (bool) ( $input['admin_home'] ?? $current['admin_home'] );
+
 		$roles           = array_map( 'sanitize_key', array_filter( (array) ( $input['roles'] ?? array() ), 'is_string' ) );
 		$output['roles'] = array_values( array_intersect( $roles, array_keys( $this->assignable_roles() ) ) );
 
@@ -202,7 +206,22 @@ class SettingsPage {
 							/>
 							<?php esc_html_e( 'days', 'ai-admin-assistant' ); ?>
 							<p class="description">
-								<?php esc_html_e( 'Saved conversations and the activity log are deleted after this many days. 0 keeps them until you delete them.', 'ai-admin-assistant' ); ?>
+								<?php esc_html_e( 'Saved conversations, the activity log and recorded errors are deleted after this many days. 0 keeps them until you delete them.', 'ai-admin-assistant' ); ?>
+							</p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Dashboard', 'ai-admin-assistant' ); ?></th>
+						<td>
+							<fieldset>
+								<legend class="screen-reader-text"><?php esc_html_e( 'Dashboard', 'ai-admin-assistant' ); ?></legend>
+								<?php
+								$this->render_checkbox( 'admin_home', __( 'Open the AI dashboard after login', 'ai-admin-assistant' ), $settings );
+								$this->render_checkbox( 'daily_brief', __( 'Write a daily brief', 'ai-admin-assistant' ), $settings );
+								?>
+							</fieldset>
+							<p class="description">
+								<?php esc_html_e( 'The first applies to administrators; the WordPress Dashboard stays in the menu. The daily brief is a short summary the AI provider writes the first time someone opens the AI dashboard each day, from the figures and problems shown there.', 'ai-admin-assistant' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -257,6 +276,26 @@ class SettingsPage {
 
 			<?php $this->render_more_tools(); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Render an on/off setting.
+	 *
+	 * @param string $key      Setting key.
+	 * @param string $label    Label.
+	 * @param array  $settings Current settings.
+	 *
+	 * @return void
+	 */
+	private function render_checkbox( string $key, string $label, array $settings ): void {
+		$name = Settings::OPTION_NAME . '[' . $key . ']';
+		?>
+		<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="0" />
+		<label>
+			<input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( ! empty( $settings[ $key ] ) ); ?> />
+			<?php echo esc_html( $label ); ?>
+		</label><br />
 		<?php
 	}
 
