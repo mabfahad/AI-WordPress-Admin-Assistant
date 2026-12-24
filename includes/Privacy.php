@@ -234,6 +234,12 @@ class Privacy {
 			$content .= ' ' . esc_html__( 'Once a week the assistant also writes a short report on the site from the same kind of data, which is e-mailed to the staff addresses chosen in its settings.', 'ai-admin-assistant' );
 		}
 
+		$settings = new Settings();
+
+		if ( $settings->is_configured() && $settings->has_daily_brief() ) {
+			$content .= ' ' . esc_html__( 'Once a day, when a staff member opens the assistant\'s dashboard, a summary of the site\'s figures and technical errors is sent to the provider to write a short brief.', 'ai-admin-assistant' );
+		}
+
 		$content .= ' ' . esc_html( $this->retention_sentence() );
 		$content .= '</p>';
 
