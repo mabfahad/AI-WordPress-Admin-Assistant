@@ -111,7 +111,7 @@ When a user sends a message, the plugin sends that message, the earlier messages
 == Installation ==
 
 1. Upload the plugin to `/wp-content/plugins/` or install it from the Plugins screen, then activate it.
-2. Open **AI Assistant → Assistant** and click **Connect with OpenRouter**, or go to **AI Assistant → Settings** to use another provider with its API key. A pasted key is tested right away; click **Save Changes** to keep it.
+2. Open **AI Assistant → Assistant** and click **Use Claude**, **Use ChatGPT** or **Use Gemini via OpenRouter**, or go to **AI Assistant → Settings** to use another provider with its API key. A pasted key is tested right away; click **Save Changes** to keep it.
 3. Open **AI Assistant** for the dashboard and start asking.
 
 To keep API keys out of the database, define them in `wp-config.php` instead:

@@ -525,9 +525,9 @@ class SettingsPage {
 			?>
 			<?php $this->openrouter->render_choices(); ?>
 			<p>
-				<a class="button button-primary aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
+				<a class="aiaa-connect" href="<?php echo esc_url( $this->openrouter->connect_url() ); ?>">
 					<?php echo OpenRouterConnect::icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?>
-					<?php esc_html_e( 'Connect with OpenRouter', 'ai-admin-assistant' ); ?>
+					<?php esc_html_e( 'Connect with OpenRouter and choose a model later', 'ai-admin-assistant' ); ?>
 				</a>
 			</p>
 			<p class="description">
