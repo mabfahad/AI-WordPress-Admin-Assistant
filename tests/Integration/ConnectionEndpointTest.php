@@ -12,6 +12,7 @@ use AIAdminAssistant\Settings\Settings;
 final class ConnectionEndpointTest extends IntegrationTestCase {
 
 	private array $sent = array();
+	private array $keys = array();
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -39,6 +40,7 @@ final class ConnectionEndpointTest extends IntegrationTestCase {
 				}
 
 				$this->sent[] = json_decode( $args['body'], true );
+				$this->keys[] = $args['headers']['Authorization'] ?? '';
 
 				return array(
 					'headers'  => array(),
@@ -113,6 +115,39 @@ final class ConnectionEndpointTest extends IntegrationTestCase {
 		$this->assertCount( 1, $this->sent );
 		$this->assertSame( 'gpt-test', $this->sent[0]['model'] );
 		$this->assertArrayNotHasKey( 'tools', $this->sent[0], 'The test sends no site data or tools.' );
+	}
+
+	public function test_a_typed_key_is_tested_but_not_saved(): void {
+		$this->act_as( 'administrator' );
+		$this->mock_openai(
+			200,
+			array(
+				'output' => array(
+					array(
+						'type'    => 'message',
+						'content' => array(
+							array(
+								'type' => 'output_text',
+								'text' => 'OK',
+							),
+						),
+					),
+				),
+			)
+		);
+		$before = get_option( Settings::OPTION_NAME );
+
+		$request = new \WP_REST_Request( 'POST', '/ai-assistant/v1/test-connection' );
+		$request->set_param( 'provider', 'openai' );
+		$request->set_param( 'api_key', ' sk-typed ' );
+		$request->set_param( 'model', 'gpt-typed' );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$this->assertStringNotContainsString( 'sk-typed', $response->get_data()['message'] );
+		$this->assertSame( array( 'Bearer sk-typed' ), $this->keys );
+		$this->assertSame( 'gpt-typed', $this->sent[0]['model'] );
+		$this->assertSame( $before, get_option( Settings::OPTION_NAME ) );
 	}
 
 	public function test_models_are_listed_and_cached(): void {

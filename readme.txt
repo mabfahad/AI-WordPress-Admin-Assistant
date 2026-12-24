@@ -33,7 +33,7 @@ Examples:
 
 **Providers**
 
-Click **Connect with OpenRouter** to connect in one step: you sign in at OpenRouter, click Authorize and come back connected, with no key to copy. OpenRouter gives access to models from OpenAI, Anthropic, Google, Meta, Mistral, DeepSeek and others.
+Click **Use Claude**, **Use ChatGPT** or **Use Gemini via OpenRouter** (or **Connect with OpenRouter**) to connect in one step: you sign in at OpenRouter, click Authorize and come back connected, with no key to copy. Usage is paid from OpenRouter credits; a Claude, ChatGPT or Gemini subscription is not used. OpenRouter gives access to models from OpenAI, Anthropic, Google, Meta, Mistral, DeepSeek and others.
 
 You can also use OpenAI, Anthropic (Claude) or Google Gemini directly with your own API key. The model is configurable for each provider.
 
@@ -99,7 +99,7 @@ Tables in answers have a **Download CSV** link.
 
 == External services ==
 
-This plugin sends data to one third-party AI service: the provider you select on the settings page. Nothing is sent until an administrator connects a provider and a user then sends a message, opens the AI Dashboard with the daily brief on, or turns on the weekly report. With a local model server, requests go only to the address you enter and no third-party service is used.
+This plugin sends data to one third-party AI service: the provider you select on the settings page. No site data is sent until an administrator connects a provider and a user then sends a message, opens the AI Dashboard with the daily brief on, or turns on the weekly report. Testing a connection, which also happens when an API key is pasted in the settings, sends that provider one short request without site data. With a local model server, requests go only to the address you enter and no third-party service is used.
 
 When a user sends a message, the plugin sends that message, the earlier messages of the same conversation, a short system prompt (site name, home URL, date, the user's admin language and, when asked from the panel, the title and address of the current admin screen) and the definitions of the tools the user may use. When the model asks for site data, the plugin runs the matching read-only tool and sends its output (for example plugin names and versions, post titles, user and commenter names, order totals) back to the same provider. Requests are sent only when a user asks the assistant something in the admin or with WP-CLI, once a day per user when they open the AI Dashboard and the daily brief is on (the dashboard's figures and problem titles are sent; turn it off in the settings), once a week when the weekly report is turned on (the report then goes by e-mail through WordPress to the addresses entered), and from the settings screen when an administrator clicks Test connection, which sends one short fixed prompt and no site data, or opens a Model field, which loads the provider's list of models and sends no site data.
 
@@ -111,7 +111,7 @@ When a user sends a message, the plugin sends that message, the earlier messages
 == Installation ==
 
 1. Upload the plugin to `/wp-content/plugins/` or install it from the Plugins screen, then activate it.
-2. Open **AI Assistant → Assistant** and click **Connect with OpenRouter**, or go to **AI Assistant → Settings** to use another provider with its API key. Click **Test connection** to check it.
+2. Open **AI Assistant → Assistant** and click **Connect with OpenRouter**, or go to **AI Assistant → Settings** to use another provider with its API key. A pasted key is tested right away; click **Save Changes** to keep it.
 3. Open **AI Assistant** for the dashboard and start asking.
 
 To keep API keys out of the database, define them in `wp-config.php` instead:
@@ -169,6 +169,8 @@ The defaults are current general-purpose models. You can enter any model ID your
 * "Needs attention" widget on the WordPress Dashboard.
 * Setting to open the AI Dashboard after login.
 * The chat has moved to AI Assistant > Assistant.
+* Buttons to use Claude, ChatGPT or Gemini through OpenRouter, which also switch the model once connected.
+* API keys are tested as soon as they are pasted, before they are saved.
 
 = 1.3.0 =
 * Local models: use Ollama, LM Studio or any OpenAI-compatible server on your own infrastructure.

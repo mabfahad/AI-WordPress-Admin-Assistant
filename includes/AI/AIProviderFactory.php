@@ -27,15 +27,16 @@ class AIProviderFactory {
 	/**
 	 * Create an AI provider.
 	 *
-	 * @param string|null $id Provider ID. Defaults to the selected provider.
+	 * @param string|null $id      Provider ID. Defaults to the selected provider.
+	 * @param string|null $api_key Key to use instead of the saved one, e.g. to test it before saving.
 	 *
 	 * @return AIProviderInterface
 	 *
 	 * @throws ProviderException When a filtered provider is invalid.
 	 */
-	public function make( ?string $id = null ): AIProviderInterface {
+	public function make( ?string $id = null, ?string $api_key = null ): AIProviderInterface {
 		$id      = $id ?? $this->settings->get_provider();
-		$api_key = $this->settings->get_api_key( $id );
+		$api_key = $api_key ?? $this->settings->get_api_key( $id );
 
 		$provider = match ( $id ) {
 			'anthropic'  => new AnthropicProvider( $api_key ),

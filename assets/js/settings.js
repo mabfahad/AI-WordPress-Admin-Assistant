@@ -2,12 +2,31 @@
  * AI Admin Assistant: settings screen.
  *
  * "Test connection" sends one short request with a provider's saved key and model.
+ * A key pasted or typed into a key field is tested the same way before it is saved.
  * Model fields suggest the provider's models, loaded the first time they get focus.
  */
 ( function () {
 	'use strict';
 
 	const config = window.AIAdminAssistantSettings || {};
+
+	async function test( data, result ) {
+		result.className = 'aiaa-test__result';
+		result.textContent = config.i18n.testing;
+
+		try {
+			const response = await window.wp.apiFetch( { path: config.path, method: 'POST', data } );
+
+			return { ok: true, message: response.message };
+		} catch ( error ) {
+			return { ok: false, message: ( error && error.message ) || config.i18n.error };
+		}
+	}
+
+	function show( outcome, result ) {
+		result.classList.add( outcome.ok ? 'is-success' : 'is-error' );
+		result.textContent = outcome.message;
+	}
 
 	document.addEventListener( 'click', async ( event ) => {
 		const button = event.target.closest( '.aiaa-test__button' );
@@ -19,23 +38,63 @@
 		const result = button.parentElement.querySelector( '.aiaa-test__result' );
 
 		button.disabled = true;
-		result.className = 'aiaa-test__result';
-		result.textContent = config.i18n.testing;
+		show( await test( { provider: button.dataset.provider }, result ), result );
+		button.disabled = false;
+	} );
 
-		try {
-			const response = await window.wp.apiFetch( {
-				path: config.path,
-				method: 'POST',
-				data: { provider: button.dataset.provider },
-			} );
+	// The key each field last tested, so leaving the field does not test it again.
+	const tested = new WeakMap();
 
-			result.classList.add( 'is-success' );
-			result.textContent = response.message;
-		} catch ( error ) {
-			result.classList.add( 'is-error' );
-			result.textContent = ( error && error.message ) || config.i18n.error;
-		} finally {
-			button.disabled = false;
+	async function testKey( field ) {
+		const key = field.value.trim();
+		const result = field.parentElement.querySelector( '.aiaa-test__result' );
+
+		if ( key === ( tested.get( field ) || '' ) ) {
+			return;
+		}
+
+		tested.set( field, key );
+
+		if ( ! key ) {
+			result.textContent = '';
+			return;
+		}
+
+		const card = field.closest( '.aiaa-provider' );
+		const outcome = await test(
+			{ provider: field.dataset.provider, api_key: key, model: card.querySelector( '.aiaa-model' ).value },
+			result
+		);
+
+		// The key was changed while this one was being tested.
+		if ( tested.get( field ) !== key ) {
+			return;
+		}
+
+		show( outcome, result );
+
+		// Select this provider, unless the selected one already works.
+		const selected = document.querySelector( '.aiaa-provider__use input:checked' );
+
+		if ( outcome.ok && ! ( selected && selected.closest( '.aiaa-provider' ).classList.contains( 'is-connected' ) ) ) {
+			card.querySelector( '.aiaa-provider__use input' ).checked = true;
+		}
+	}
+
+	document.addEventListener( 'paste', ( event ) => {
+		const field = event.target.closest( '.aiaa-key' );
+
+		if ( field ) {
+			// The pasted text is in the field only after this event.
+			setTimeout( () => testKey( field ), 0 );
+		}
+	} );
+
+	document.addEventListener( 'change', ( event ) => {
+		const field = event.target.closest( '.aiaa-key' );
+
+		if ( field ) {
+			testKey( field );
 		}
 	} );
 

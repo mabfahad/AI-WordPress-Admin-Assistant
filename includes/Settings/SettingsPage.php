@@ -85,8 +85,7 @@ class SettingsPage {
 				$output[ $key_field ] = (string) $current[ $key_field ];
 			}
 
-			$model                  = isset( $input[ $model_field ] ) ? sanitize_text_field( (string) $input[ $model_field ] ) : '';
-			$model                  = preg_replace( '/[^A-Za-z0-9._:\/-]/', '', $model );
+			$model                  = self::sanitize_model( (string) ( $input[ $model_field ] ?? '' ) );
 			$output[ $model_field ] = '' !== $model ? $model : Settings::defaults()[ $model_field ];
 		}//end foreach
 
@@ -124,6 +123,17 @@ class SettingsPage {
 		$output['roles'] = array_values( array_intersect( $roles, array_keys( $this->assignable_roles() ) ) );
 
 		return $output;
+	}
+
+	/**
+	 * Clean a model ID.
+	 *
+	 * @param string $model Typed model ID.
+	 *
+	 * @return string
+	 */
+	public static function sanitize_model( string $model ): string {
+		return (string) preg_replace( '/[^A-Za-z0-9._:\/-]/', '', sanitize_text_field( $model ) );
 	}
 
 	/**
@@ -357,7 +367,7 @@ class SettingsPage {
 			'anthropic'  => array(
 				'icon'        => 'C',
 				'description' => __( 'Claude models through the Anthropic Messages API.', 'ai-admin-assistant' ),
-				'key_url'     => 'https://console.anthropic.com/settings/keys',
+				'key_url'     => 'https://platform.claude.com/settings/keys',
 				'terms'       => 'https://www.anthropic.com/legal/commercial-terms',
 				'privacy'     => 'https://www.anthropic.com/legal/privacy',
 			),
@@ -401,6 +411,7 @@ class SettingsPage {
 		$constant    = $this->settings->is_api_key_constant( $id );
 		$connected   = $this->settings->is_provider_ready( $id );
 		$is_oauth    = 'openrouter' === $id && null !== $this->openrouter;
+		$needs_key   = ! $connected && ! $is_oauth && 'local' !== $id;
 		$radio_id    = 'ai-admin-assistant-provider-' . $id;
 		$classes     = 'aiaa-provider aiaa-provider--' . $id . ( $active ? ' is-active' : '' ) . ( $connected ? ' is-connected' : '' );
 		$status_text = match ( true ) {
@@ -440,11 +451,20 @@ class SettingsPage {
 				</p>
 			<?php endif; ?>
 
-			<details class="aiaa-provider__config" <?php echo ( $active && ! $connected && ! $is_oauth ) ? 'open' : ''; ?>>
+			<?php
+			// Until there is a key, pasting one is the main thing to do on the card.
+			if ( $needs_key ) {
+				$this->render_key_field( $id, $label, $settings );
+			}
+			?>
+
+			<details class="aiaa-provider__config" <?php echo ( $active && ! $connected && 'local' === $id ) ? 'open' : ''; ?>>
 				<summary>
 					<?php
 					if ( 'local' === $id ) {
 						esc_html_e( 'Configure server and model', 'ai-admin-assistant' );
+					} elseif ( $needs_key ) {
+						esc_html_e( 'Choose a model', 'ai-admin-assistant' );
 					} else {
 						echo esc_html(
 							$is_oauth
@@ -457,7 +477,11 @@ class SettingsPage {
 				<?php if ( 'local' === $id ) : ?>
 					<?php $this->render_base_url_field( $settings ); ?>
 				<?php endif; ?>
-				<?php $this->render_key_field( $id, $label, $settings ); ?>
+				<?php
+				if ( ! $needs_key ) {
+					$this->render_key_field( $id, $label, $settings );
+				}
+				?>
 				<?php $this->render_model_field( $id, $label, $settings ); ?>
 			</details>
 
@@ -641,16 +665,28 @@ class SettingsPage {
 					?>
 				</span>
 			<?php else : ?>
+				<?php if ( '' !== $details['key_url'] ) : ?>
+					<span>
+						<a href="<?php echo esc_url( $details['key_url'] ); ?>" target="_blank" rel="noopener noreferrer">
+							<?php
+							/* translators: %s: website, e.g. platform.openai.com. */
+							echo esc_html( sprintf( __( 'Get your key at %s', 'ai-admin-assistant' ), (string) wp_parse_url( $details['key_url'], PHP_URL_HOST ) ) );
+							?>
+							<span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'ai-admin-assistant' ); ?></span></a>
+					</span>
+				<?php endif; ?>
 				<input
 					id="<?php echo esc_attr( $field_id ); ?>"
 					type="password"
-					class="regular-text"
+					class="regular-text<?php echo 'local' === $id ? '' : ' aiaa-key'; ?>"
+					data-provider="<?php echo esc_attr( $id ); ?>"
 					name="<?php echo esc_attr( Settings::OPTION_NAME . '[' . $key_field . '_new]' ); ?>"
 					value=""
 					autocomplete="new-password"
 					spellcheck="false"
 					placeholder="<?php echo esc_attr( $has_key ? __( 'Saved. Leave empty to keep it.', 'ai-admin-assistant' ) : '' ); ?>"
 				/>
+				<span class="aiaa-test__result" role="status"></span>
 				<?php if ( $has_key ) : ?>
 					<label class="aiaa-inline">
 						<input type="checkbox" name="<?php echo esc_attr( Settings::OPTION_NAME . '[clear_' . $key_field . ']' ); ?>" value="1" />
@@ -658,9 +694,12 @@ class SettingsPage {
 					</label>
 				<?php endif; ?>
 				<span class="description">
-					<?php if ( '' !== $details['key_url'] ) : ?>
-						<a href="<?php echo esc_url( $details['key_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Get a key', 'ai-admin-assistant' ); ?></a>.
-					<?php endif; ?>
+					<?php
+					if ( 'local' !== $id ) {
+						esc_html_e( 'A pasted key is tested right away with one short request.', 'ai-admin-assistant' );
+						echo ' ';
+					}
+					?>
 					<?php
 					printf(
 						/* translators: %s: PHP constant name. */

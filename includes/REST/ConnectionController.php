@@ -11,6 +11,7 @@ use AIAdminAssistant\AI\AbstractProvider;
 use AIAdminAssistant\AI\AIProviderFactory;
 use AIAdminAssistant\AI\ProviderException;
 use AIAdminAssistant\Settings\Settings;
+use AIAdminAssistant\Settings\SettingsPage;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -18,9 +19,10 @@ use WP_REST_Response;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * POST /ai-assistant/v1/test-connection { "provider": string }
+ * POST /ai-assistant/v1/test-connection { "provider": string, "api_key"?: string, "model"?: string }
  *   Sends one short request with the saved key and model of a provider, so an
- *   administrator can check them without leaving the settings screen.
+ *   administrator can check them without leaving the settings screen. A key or
+ *   model typed in the form can be tested before it is saved; neither is stored.
  *
  * GET /ai-assistant/v1/models?provider=string
  *   Lists the provider's model IDs for the model field, cached for 12 hours.
@@ -74,6 +76,16 @@ class ConnectionController {
 						'type'        => 'string',
 						'required'    => true,
 						'enum'        => array_keys( $this->settings->get_providers() ),
+					),
+					'api_key'  => array(
+						'description' => __( 'Key to test instead of the saved one. It is not stored.', 'ai-admin-assistant' ),
+						'type'        => 'string',
+						'maxLength'   => 500,
+					),
+					'model'    => array(
+						'description' => __( 'Model to test instead of the saved one.', 'ai-admin-assistant' ),
+						'type'        => 'string',
+						'maxLength'   => 200,
 					),
 				),
 			)
@@ -144,7 +156,10 @@ class ConnectionController {
 		$id    = (string) $request->get_param( 'provider' );
 		$label = $this->settings->get_providers()[ $id ] ?? $id;
 
-		if ( ! $this->settings->is_provider_ready( $id ) ) {
+		// Cleaned the same way as when the form is saved, so the test uses what would be stored.
+		$typed_key = trim( sanitize_text_field( (string) $request->get_param( 'api_key' ) ) );
+
+		if ( ! $this->settings->is_provider_ready( $id ) && ( '' === $typed_key || 'local' === $id ) ) {
 			return new WP_Error(
 				'ai_admin_assistant_no_key',
 				'local' === $id
@@ -156,10 +171,11 @@ class ConnectionController {
 		}
 
 		$factory = new AIProviderFactory( $this->settings );
-		$model   = $this->settings->get_model( $id );
+		$model   = SettingsPage::sanitize_model( (string) $request->get_param( 'model' ) );
+		$model   = '' !== $model ? $model : $this->settings->get_model( $id );
 
 		try {
-			$factory->make( $id )->chat(
+			$factory->make( $id, '' !== $typed_key ? $typed_key : null )->chat(
 				array(
 					array(
 						'role'    => 'user',
@@ -181,8 +197,11 @@ class ConnectionController {
 			array(
 				'success' => true,
 				'message' => sprintf(
-					/* translators: 1: provider name, 2: model ID. */
-					__( 'Connected. %1$s answered with %2$s.', 'ai-admin-assistant' ),
+					'' !== $typed_key
+						/* translators: 1: provider name, 2: model ID. */
+						? __( 'This key works. %1$s answered with %2$s. Click Save Changes to keep it.', 'ai-admin-assistant' )
+						/* translators: 1: provider name, 2: model ID. */
+						: __( 'Connected. %1$s answered with %2$s.', 'ai-admin-assistant' ),
 					$label,
 					$model
 				),
